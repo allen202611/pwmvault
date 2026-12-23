@@ -1,9 +1,10 @@
 """大写锁定提示：查得到、能翻转、两种状态都画得出来。"""
 import os
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import sys
 
-sys.path.insert(0, r"D:\PwmVault\repo\app")
-os.chdir(r"D:\PwmVault\repo\app")
+sys.path.insert(0, os.path.join(_ROOT, "app"))
+os.chdir(os.path.join(_ROOT, "app"))
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 os.environ["LOCALAPPDATA"] = r"D:\Cache\pwm-shot-home"
 
@@ -40,14 +41,14 @@ try:
     chk("轮询能把状态翻上来", lk._caps is True)
     pix = lk.grab()
     chk("大写态能画", not pix.isNull())
-    pix.save(r"D:\PwmVault\repo\shots\v128_lock_caps.png", "PNG")
+    pix.save(os.path.join(_ROOT, "shots", "v128_lock_caps.png"), "PNG")
     shell.caps_locked = lambda: False
     lk._tick_caps()
     app.processEvents()
     chk("关掉能翻回去", lk._caps is False)
     pix2 = lk.grab()
     chk("普通态也能画", not pix2.isNull() and pix2.toImage() != pix.toImage())
-    pix2.save(r"D:\PwmVault\repo\shots\v129_lock_plain.png", "PNG")
+    pix2.save(os.path.join(_ROOT, "shots", "v129_lock_plain.png"), "PNG")
 finally:
     shell.caps_locked = _orig
 

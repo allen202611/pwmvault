@@ -1,10 +1,11 @@
 """TOTP 算法自测（RFC 6238 附录 B 的官方向量 + 边界）：python tests_ui/test_totp.py"""
 
 import os
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import sys
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, r"D:\PwmVault\repo\app")
+sys.path.insert(0, os.path.join(_ROOT, "app"))
 
 import totp  # noqa: E402
 

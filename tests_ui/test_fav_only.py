@@ -1,12 +1,13 @@
 """只看收藏（Ctrl+Shift+D）+ 全展开/折叠（Ctrl+E）。"""
 import os
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import sys
 import tempfile
 
-sys.path.insert(0, r"D:\PwmVault\repo\app")
-sys.path.insert(0, r"D:\PwmVault\repo")
-sys.path.insert(0, r"D:\PwmVault\repo\PwmVault")
-os.chdir(r"D:\PwmVault\repo\app")
+sys.path.insert(0, os.path.join(_ROOT, "app"))
+sys.path.insert(0, _ROOT)
+sys.path.insert(0, os.path.join(_ROOT, "PwmVault"))
+os.chdir(os.path.join(_ROOT, "app"))
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 os.environ["LOCALAPPDATA"] = tempfile.mkdtemp(prefix="pwm-favonly-")
 os.environ["APPDATA"] = os.environ["LOCALAPPDATA"]
@@ -61,7 +62,7 @@ chk("站点数跟着变 2", scr._visible_sites() == 2, scr._visible_sites())
 titles = sorted(r["key"][1] for r in scr._rows() if r["kind"] == "site")
 chk("留下的是 Github / Aliyun", len(titles) == 2)
 
-scr.grab().save(r"D:\PwmVault\repo\shots\v126_fav_only.png", "PNG")
+scr.grab().save(os.path.join(_ROOT, "shots", "v126_fav_only.png"), "PNG")
 
 QTest.keyClick(scr, Qt.Key.Key_D,
                Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier)
@@ -78,7 +79,7 @@ scr2._toggle_fav_only()
 app.processEvents()
 chk("空收藏时 0 条", scr2._entry_count() == 0)
 chk("提示说还没有收藏", "还没有收藏" in scr2._toast, getattr(scr2, "_toast_text", None))
-scr2.grab().save(r"D:\PwmVault\repo\shots\v127_fav_empty.png", "PNG")
+scr2.grab().save(os.path.join(_ROOT, "shots", "v127_fav_empty.png"), "PNG")
 
 # 全展开 / 全折叠
 scr3 = SL.ListScreen(entries=entries, collapse_first=True)

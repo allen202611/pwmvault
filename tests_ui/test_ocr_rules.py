@@ -11,10 +11,8 @@
 
 只用合成 OCR 文本，不需要 winrt、不需要真图、不联网。
 
-用法：
-    cd D:\\PwmVault\\repo
-    $env:QT_QPA_PLATFORM='offscreen'; $env:PYTHONPATH='D:\\PwmVault\\repo\\app;D:\\PwmVault\\repo\\PwmVault'
-    & C:\\Users\\13069\\AppData\\Local\\Programs\\Python\\Python312\\python.exe tests_ui\\test_ocr_rules.py
+用法（不需要设 PYTHONPATH，脚本自己按 __file__ 定位仓库）：
+    python tests_ui/test_ocr_rules.py
 """
 
 import os

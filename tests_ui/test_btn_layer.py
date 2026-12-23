@@ -18,6 +18,7 @@ from pathlib import Path
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 APP = Path(__file__).resolve().parent.parent / "app"
 sys.path.insert(0, str(APP))
+sys.path.insert(0, str(APP.parent / "PwmVault"))
 
 from PySide6.QtCore import QPoint, QRect, Qt  # noqa: E402
 from PySide6.QtGui import QColor, QImage, QPainter  # noqa: E402
@@ -190,8 +191,8 @@ def test_contract() -> None:
         # 允许清单：逐个读过源码，确实不是按钮（不是"懒得改"）。
         # 判定口径：底板是空态框/徽章/标签片，字是说明或标签，点它不触发任何动作。
         ALLOW = {
-            # 空态提示字
-            "screen_files.py:_paint_rows",       # 「这个目录里没有文件」
+            # 列表托盘底色 + 空态提示字：fillRect 铺的是容器背景，drawText 是说明文字，都不响应点击
+            "screen_list.py:_paint_rows",
             # 徽章 / 标签 / 浮层：只显示，点击由所在整行或其它热区处理
             "screen_list.py:_paint_backer",      # 赞助者徽章
             "screen_list.py:_paint_doc_row",     # 到期徽章

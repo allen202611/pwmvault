@@ -1,11 +1,12 @@
 """两步验证码：数据 → 详情卡 → 点击复制 全链路。"""
 import os
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import sys
 import tempfile
 
-sys.path.insert(0, r"D:\PwmVault\repo\app")
-sys.path.insert(0, r"D:\PwmVault\repo")
-os.chdir(r"D:\PwmVault\repo\app")
+sys.path.insert(0, os.path.join(_ROOT, "app"))
+sys.path.insert(0, _ROOT)
+os.chdir(os.path.join(_ROOT, "app"))
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 os.environ["LOCALAPPDATA"] = tempfile.mkdtemp(prefix="pwm-totp-")
 os.environ["APPDATA"] = os.environ["LOCALAPPDATA"]
@@ -112,7 +113,7 @@ finally:
 # 7. 抓图
 scr.update()
 app.processEvents()
-scr.grab().save(r"D:\PwmVault\repo\shots\v120_list_totp.png", "PNG")
+scr.grab().save(os.path.join(_ROOT, "shots", "v120_list_totp.png"), "PNG")
 
 print("\n通过 %d / 失败 %d" % (len(OK), len(FAIL)))
 if FAIL:

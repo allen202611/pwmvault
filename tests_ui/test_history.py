@@ -4,13 +4,14 @@
 也从后端 upsert 真改一次密码，再把库关掉重开，确认旧密码还在。
 """
 import os
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import sys
 import tempfile
 
-sys.path.insert(0, r"D:\PwmVault\repo\app")
-sys.path.insert(0, r"D:\PwmVault\repo")
-sys.path.insert(0, r"D:\PwmVault\repo\PwmVault")
-os.chdir(r"D:\PwmVault\repo\app")
+sys.path.insert(0, os.path.join(_ROOT, "app"))
+sys.path.insert(0, _ROOT)
+sys.path.insert(0, os.path.join(_ROOT, "PwmVault"))
+os.chdir(os.path.join(_ROOT, "app"))
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 os.environ["LOCALAPPDATA"] = tempfile.mkdtemp(prefix="pwm-hist-")
 os.environ["APPDATA"] = os.environ["LOCALAPPDATA"]
@@ -183,7 +184,7 @@ chk("锁屏时历史面板跟着收起（旧密码不许留在锁屏上）",
 win.hide()
 
 # 接线静态检查：面板建好了却没人 new 它、锁屏前忘了收它，都是常见漏
-_src = open(r"D:\PwmVault\repo\app\main.py", encoding="utf-8").read()
+_src = open(os.path.join(_ROOT, "app", "main.py"), encoding="utf-8").read()
 chk("main 里有 open_history", "def open_history" in _src)
 chk("列表信号接到了 open_history",
     "item_history.connect(self.open_history)" in _src)

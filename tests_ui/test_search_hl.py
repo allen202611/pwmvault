@@ -1,12 +1,13 @@
 """搜索命中高亮：多条目里搜一段，行上的那段变绿，且不影响布局与选中。"""
 import os
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import sys
 import tempfile
 
-sys.path.insert(0, r"D:\PwmVault\repo\app")
-sys.path.insert(0, r"D:\PwmVault\repo")
-sys.path.insert(0, r"D:\PwmVault\repo\PwmVault")
-os.chdir(r"D:\PwmVault\repo\app")
+sys.path.insert(0, os.path.join(_ROOT, "app"))
+sys.path.insert(0, _ROOT)
+sys.path.insert(0, os.path.join(_ROOT, "PwmVault"))
+os.chdir(os.path.join(_ROOT, "app"))
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 os.environ["LOCALAPPDATA"] = tempfile.mkdtemp(prefix="pwm-hl-")
 os.environ["APPDATA"] = os.environ["LOCALAPPDATA"]
@@ -79,7 +80,7 @@ chk("清空后回到 3 条目", scr._entry_count() == 3, scr._entry_count())
 # 抓一张带高亮的图
 scr.set_search("git")
 app.processEvents()
-scr.grab().save(r"D:\PwmVault\repo\shots\v121_search_hl.png", "PNG")
+scr.grab().save(os.path.join(_ROOT, "shots", "v121_search_hl.png"), "PNG")
 
 print("\n通过 %d / 失败 %d" % (len(OK), len(FAIL)))
 if FAIL:

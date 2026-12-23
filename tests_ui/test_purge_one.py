@@ -1,13 +1,14 @@
 """回收站单条彻底删：tests_ui/test_purge_one.py"""
 
 import os
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import shutil
 import sys
 import time
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, r"D:\PwmVault\repo\app")
-sys.path.insert(0, r"D:\PwmVault\repo\PwmVault")
+sys.path.insert(0, os.path.join(_ROOT, "app"))
+sys.path.insert(0, os.path.join(_ROOT, "PwmVault"))
 
 from PySide6.QtCore import QPoint, Qt  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402

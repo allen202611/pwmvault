@@ -1,13 +1,14 @@
 """安全检查：弱密码 / 多处重复 / 一年没改，算得对、点得动、口径和编辑面板一致。"""
-import os
+import os
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import sys
 import tempfile
 from datetime import datetime, timedelta, timezone
 
-sys.path.insert(0, r"D:\PwmVault\repo\app")
-sys.path.insert(0, r"D:\PwmVault\repo")
-sys.path.insert(0, r"D:\PwmVault\repo\PwmVault")
-os.chdir(r"D:\PwmVault\repo\app")
+sys.path.insert(0, os.path.join(_ROOT, "app"))
+sys.path.insert(0, _ROOT)
+sys.path.insert(0, os.path.join(_ROOT, "PwmVault"))
+os.chdir(os.path.join(_ROOT, "app"))
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 os.environ["LOCALAPPDATA"] = tempfile.mkdtemp(prefix="pwm-audit-")
 os.environ["APPDATA"] = os.environ["LOCALAPPDATA"]
@@ -184,7 +185,7 @@ app.processEvents()
 chk("点了会发 audit 信号", fired == [1], fired)
 
 # 接线静态检查
-_src = open(r"D:\PwmVault\repo\app\main.py", encoding="utf-8").read()
+_src = open(os.path.join(_ROOT, "app", "main.py"), encoding="utf-8").read()
 chk("main 接了设置里的 audit 信号", ".audit.connect(self.open_audit)" in _src)
 chk("锁屏前会收安全检查", '"_audit"' in _src)
 chk("名单点一条会回列表选中", "self._list.select_entry(entry_id)" in _src)

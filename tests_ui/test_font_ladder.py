@@ -9,10 +9,11 @@
 """
 import io
 import os
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import re
 import sys
 
-APP = r"D:\PwmVault\repo\app"
+APP = os.path.join(_ROOT, "app")
 sys.path.insert(0, APP)
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 

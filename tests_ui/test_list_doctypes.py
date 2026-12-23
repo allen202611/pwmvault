@@ -14,15 +14,16 @@
 用法：python tests_ui/test_list_doctypes.py
 """
 import os
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import sys
 import tempfile
 import time
 import subprocess
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, r"D:\PwmVault\repo\app")
-sys.path.insert(0, r"D:\PwmVault\repo")
-sys.path.insert(0, r"D:\PwmVault\repo\PwmVault")
+sys.path.insert(0, os.path.join(_ROOT, "app"))
+sys.path.insert(0, _ROOT)
+sys.path.insert(0, os.path.join(_ROOT, "PwmVault"))
 os.environ["LOCALAPPDATA"] = tempfile.mkdtemp(prefix="pwm-doctype-")
 os.environ["APPDATA"] = os.environ["LOCALAPPDATA"]
 
@@ -38,7 +39,7 @@ import doc_rows  # noqa: E402
 import screen_list as SL  # noqa: E402
 
 TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
-APP_DIR = r"D:\PwmVault\repo\app"
+APP_DIR = os.path.join(_ROOT, "app")
 
 OK, FAIL = [], []
 
@@ -309,7 +310,7 @@ _OLD_RUNNER = (
 
 def _run_old(name):
     env = dict(os.environ)
-    env["PYTHONPATH"] = APP_DIR + ";" + r"D:\PwmVault\repo\PwmVault"
+    env["PYTHONPATH"] = APP_DIR + ";" + os.path.join(_ROOT, "PwmVault")
     env["QT_QPA_PLATFORM"] = "offscreen"
     tmp = tempfile.mkdtemp(prefix="pwm-old-")
     runner = os.path.join(tmp, "old_runner.py")

@@ -14,11 +14,12 @@
 import base64
 import json
 import os
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import sys
 import tempfile
 from pathlib import Path
 
-sys.path.insert(0, r"D:\PwmVault\repo\app")
+sys.path.insert(0, os.path.join(_ROOT, "app"))
 
 TMP = tempfile.mkdtemp(prefix="backerlink-")
 os.environ["LOCALAPPDATA"] = TMP        # 状态文件落到临时目录，别碰用户真状态

@@ -4,13 +4,14 @@
 跑真服务、真 HTTP，不碰真库。
 """
 import os
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import shutil
 import sys
 import tempfile
 import time
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-ROOT = r"D:\PwmVault\repo"
+ROOT = _ROOT
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "app"))
 sys.path.insert(0, os.path.join(ROOT, "PwmVault"))

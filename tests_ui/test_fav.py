@@ -1,13 +1,14 @@
 """收藏：Ctrl+D 发信号、落盘、列表星标跟着变。"""
 import os
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import sys
 import tempfile
 import types
 
-sys.path.insert(0, r"D:\PwmVault\repo\app")
-sys.path.insert(0, r"D:\PwmVault\repo")
-sys.path.insert(0, r"D:\PwmVault\repo\PwmVault")
-os.chdir(r"D:\PwmVault\repo\app")
+sys.path.insert(0, os.path.join(_ROOT, "app"))
+sys.path.insert(0, _ROOT)
+sys.path.insert(0, os.path.join(_ROOT, "PwmVault"))
+os.chdir(os.path.join(_ROOT, "app"))
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 os.environ["LOCALAPPDATA"] = tempfile.mkdtemp(prefix="pwm-fav-")
 os.environ["APPDATA"] = os.environ["LOCALAPPDATA"]
@@ -91,7 +92,7 @@ app.processEvents()
 ls2.set_search("")
 ls2._sel_key = ("item", 0, 0)
 app.processEvents()
-ls2.grab().save(r"D:\PwmVault\repo\shots\v125_fav.png", "PNG")
+ls2.grab().save(os.path.join(_ROOT, "shots", "v125_fav.png"), "PNG")
 
 print("\n通过 %d / 失败 %d" % (len(OK), len(FAIL)))
 if FAIL:

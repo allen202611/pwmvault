@@ -1,12 +1,13 @@
 """设置持久化 + 生成密码长度：tests_ui/test_settings_persist.py"""
 
 import os
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import shutil
 import sys
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, r"D:\PwmVault\repo\app")
-sys.path.insert(0, r"D:\PwmVault\repo\PwmVault")
+sys.path.insert(0, os.path.join(_ROOT, "app"))
+sys.path.insert(0, os.path.join(_ROOT, "PwmVault"))
 
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
