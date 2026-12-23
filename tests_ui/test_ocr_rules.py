@@ -87,7 +87,9 @@ r = ocr_extract.extract("cn_id", cn_id_lines)
 check(r.get("number", {}).get("value") == "110101199003071233", "身份证号抓到（带空格规范化）")
 check(r.get("holder", {}).get("value") == "张建国", "身份证姓名抓到")
 check("公安局" in r.get("issuer", {}).get("value", ""), "签发机关抓到")
-check(r.get("expiry", {}).get("value") == "2015.05.20-2035.05.20", "有效期限抓到")
+# 有效期已改为拆成两项：issueDate=签发日、expiry=到期日，统一 ISO 格式
+check(r.get("issueDate", {}).get("value") == "2015-05-20", "有效期限：签发日拆出")
+check(r.get("expiry", {}).get("value") == "2035-05-20", "有效期限：到期日拆出")
 check(r.get("number", {}).get("guess") is False, "身份证号强正则 + 校验通过 guess=False")
 
 # 全角数字也能规范化

@@ -50,8 +50,10 @@ make_image(3000, 2000, big)
 # ---------------------------------------------------------------- 编码入库
 payload, err = photos.encode_file(big)
 chk("大图编码成功", payload is not None, err)
-chk("长边缩到 1600 以内", payload and max(payload["w"], payload["h"]) <= 1600,
-    (payload and (payload["w"], payload["h"])))
+# 上限跟着 photos.MAX_EDGE 走：这个值曾为了证件 OCR 精度从 1600 提到 2400，
+# 断言写死数字会跟着漂，直接引用常量
+chk("长边缩到 MAX_EDGE 以内", payload and max(payload["w"], payload["h"]) <= photos.MAX_EDGE,
+    (payload and (payload["w"], payload["h"]), photos.MAX_EDGE))
 chk("格式为 jpg", payload and payload["fmt"] == "jpg")
 chk("bytes > 0", payload and payload["bytes"] > 0)
 

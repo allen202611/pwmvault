@@ -613,10 +613,20 @@ def _cn_driver(lines: list[str], out: dict) -> None:
     _add_holder_hanzi(lines, out)
     cat = None
     for ln in lines:
-        m = re.search(r"\b(AM|A1|A2|A3|B1|B2|C1|C2|A|B|C)\b", ln)
+        # 「准驾车型」标签优先。中文 OCR 会剥掉行内空格，标签和值粘成
+        # 「准驾车型C1」，此时 \b 在汉字与字母之间不成立（两边都是 \w），
+        # 靠词边界永远匹配不到，必须用后向断言排除字母数字。
+        m = re.search(r"准驾车型\s*[:：]?\s*(AM|A1|A2|A3|B1|B2|C1|C2)(?![A-Za-z0-9])", ln)
         if m:
             cat = m.group(1)
             break
+    if cat is None:
+        for ln in lines:
+            # 没有标签时退化匹配，只收两位车型码（单字母 A/B/C 误伤太大）
+            m = re.search(r"(?<![A-Za-z0-9])(AM|A1|A2|A3|B1|B2|C1|C2)(?![A-Za-z0-9])", ln)
+            if m:
+                cat = m.group(1)
+                break
     if cat:
         _add(out, "category", cat, 2, False)
     _add_expiry(lines, out)

@@ -22,7 +22,10 @@ import json
 import os
 import sys
 
-PIPE_NAME = "PwmVault-bridge-v1"
+# 管道名默认固定，避免扩展连错进程。允许环境变量覆盖是为了测试：
+# 本机已有真实实例在跑时，测试起的服务端和客户端必须换一条管道，
+# 否则客户端会连到真实实例（它的令牌在真实目录下），一律 bad_token。
+PIPE_NAME = os.environ.get("PWM_BRIDGE_PIPE") or "PwmVault-bridge-v1"
 MAX_REQUEST = 8 * 1024
 MAX_RESPONSE = 256 * 1024
 MAX_MATCHES = 5

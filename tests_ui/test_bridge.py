@@ -23,6 +23,9 @@ sys.path.insert(0, os.path.join(ROOT, "PwmVault"))
 
 TMP = tempfile.mkdtemp(prefix="pwm-bridge-")
 os.environ["LOCALAPPDATA"] = TMP          # 令牌只落临时目录，不碰真账号
+# 本机可能正跑着真的密码保险柜，它占着默认管道名。测试换一条独立管道，
+# 否则客户端会连到真实例（令牌在真实目录），拿回来的永远是 bad_token。
+os.environ["PWM_BRIDGE_PIPE"] = "PwmVault-bridge-test-%d" % os.getpid()
 os.environ["PWM_ALLOWED_ORIGIN"] = "chrome-extension://abcdefghijklmnop/"
 
 from PySide6.QtWidgets import QApplication  # noqa: E402
