@@ -9,7 +9,7 @@
 数据是内置假数据，S0 不接真实 vault —— 本文件不改动任何既有模块。
 
 自测：
-    python screen_list.py --out=D:\\PwmVault\\shots\\list_v1.png
+    python screen_list.py --out=shots/list_v1.png
     python screen_list.py --out=... --empty        空态
     python screen_list.py --out=... --collapsed    首组折叠
     python screen_list.py --out=... --crop         额外导出三张 1:1 局部图
@@ -2985,7 +2985,8 @@ def _render(out: str, *, empty: bool = False, collapse: bool = False,
 
 
 def main() -> int:
-    out = r"D:\PwmVault\shots\list_v1.png"
+    out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                       "shots", "list_v1.png")
     empty = collapse = crop = False
     for a in sys.argv[1:]:
         if a == "--empty":

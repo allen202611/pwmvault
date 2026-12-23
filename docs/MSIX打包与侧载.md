@@ -41,11 +41,11 @@ python build\make_msix.py --sdk <同上> --sign
 
 1. 证书进「受信任人」（**要管理员**，一次性）：
    ```powershell
-   certutil -f -addstore TrustedPeople D:\PwmVault\repo\build\dev-cert.cer
+   certutil -f -addstore TrustedPeople build\dev-cert.cer
    ```
 2. 装包：
    ```powershell
-   Add-AppxPackage -Path D:\PwmVault\repo\release\0.5.0\PwmVault_0.5.0_x64.msix
+   Add-AppxPackage -Path release\0.5.0\PwmVault_0.5.0_x64.msix
    ```
 3. 启动（包没有快捷方式，用 AUMID）：
    ```powershell

@@ -1,16 +1,16 @@
 # -*- coding: utf-8 -*-
 """证件号码校验器自测。
 
-跑法：
-    cd D:\\PwmVault\\repo
-    $env:PYTHONPATH='D:\\PwmVault\\repo\\PwmVault'
-    & C:\\Users\\13069\\AppData\\Local\\Programs\\Python\\Python312\\python.exe tests\\test_docids.py
+跑法（不需要设 PYTHONPATH，脚本自己按 __file__ 定位仓库根）：
+    python tests/test_docids.py
 """
 from __future__ import annotations
 
+import os
 import sys
 
-sys.path.insert(0, r"D:\PwmVault\repo\PwmVault")
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(_ROOT, "PwmVault"))
 
 from pwm import docids as d  # noqa: E402
 

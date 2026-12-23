@@ -1,7 +1,7 @@
 """观感基座：色板、字体、材质生成。
 
 所有质感都用 QPainter 画，不走 QSS —— QSS 表达能力到不了拉丝钢和内凹边。
-规格见 D:\\PwmVault\\design\\S0观感规格_v1.md
+规格见 docs/ 下的观感规格说明
 """
 from __future__ import annotations
 

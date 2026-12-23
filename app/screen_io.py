@@ -1011,7 +1011,7 @@ class IOPanel(QWidget):
 
 # --------------------------------------------------------------------------
 # 离屏自测入口：只看外观，跑起来不占屏
-#     python screen_io.py --out=D:\PwmVault\repo\shots\io_menu.png
+#     python screen_io.py --out=shots\io_menu.png
 # --------------------------------------------------------------------------
 def _render(out: str) -> bool:
     import sys as _sys
@@ -1082,7 +1082,8 @@ def _render(out: str) -> bool:
 
 
 def main() -> int:
-    out = r"D:\PwmVault\repo\shots\io.png"
+    out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                       "shots", "io.png")
     for a in sys.argv[1:]:
         if a.startswith("--out="):
             out = a[6:]

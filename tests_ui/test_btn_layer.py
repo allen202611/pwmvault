@@ -164,7 +164,7 @@ def test_contract() -> None:
            not BTN_QSS.search(f.read_text(encoding="utf-8")))
 
     # 绕过基类的残留：同一函数里既有键帽底板绘制又有居中字 = 自己画按钮
-    sys.path.insert(0, str(Path(r"D:\PwmVault\work")))
+    sys.path.insert(0, str(APP))          # 临时置顶，finally 里摘掉，保持 path 平衡
     try:
         import ast
 
