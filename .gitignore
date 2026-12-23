@@ -1,0 +1,24 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.tmp-tool-results/
+*.log
+
+# 打包产物（备份时按需重打，不进库）
+dist/
+buildwork/
+build/icon-*.png
+
+# 发行包（几十 MB，按版本另行归档，不进库）
+release/
+
+# PyInstaller 会在仓库根目录留一份临时 spec
+/PwmVault-Setup.spec
+
+# 注：build/ext-key.pem 是固定浏览器扩展 ID 的依据，必须进库（见 docs/浏览器自动填充.md），别忽略它
+build/dev-cert.pfx
+build/dev-cert.cer
+
+# 测试里 HOME 取到字面量 ~ 时会就地建出这个目录
+app/~/

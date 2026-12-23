@@ -1,0 +1,11 @@
+{
+  "identity_name": "xu.lei.PasswordVault",
+  "publisher": "CN=F2A6EBBB-5D04-442F-B1C4-4EC758831AAD",
+  "display_name": "密码保险柜 Password Vault",
+  "publisher_display_name": "xu.lei",
+  "unvirtualized_resources": true,
+  "min_version": "10.0.19041.0",
+  "max_version_tested": "10.0.22621.0",
+  "_comment": "商店身份参数。注册 Partner Center 后，把 identity_name / publisher / publisher_display_name 改成商店给的值（也可用 --set-identity/--set-publisher 写回）。",
+  "_note": "publisher 必须是商店分配证书主体的原样字符串，形如 CN=01234567-89ab-cdef-0123-456789abcdef，少一个字符都会被拒。"
+}

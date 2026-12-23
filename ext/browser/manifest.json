@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "密码保险柜 · 自动填充",
+  "version": "0.7.32",
+  "description": "用本机「密码保险柜」里已解锁的条目填充登录表单；只连本机回环地址，不上网。",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "密码保险柜"
+  },
+  "icons": {
+    "16": "icon-16.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAkzGSkFfLWLI4XqlQPx4tvIcwy2LoAtthCRufn9vz+d5bASfhsl4dYmZXeZtxNi6LziRPUIkGgjw7awko7ux5DOpIqKc0qRgIgKv1J5vnPdFqHzOx0ir6prAoV8RB1wcEtaRNtZ9i2OvZUfc2Hh4n0KfuO3ZOC7d3dM+r6UR8lYzh0CHvSSZvAY+YuaJZhWq84AJcx6Uc2o4dm7DOG/3JCg+7huQH5xgEgpCdlmJ5ujc3fd/AFmO/ISZXqcj0bbHSsgXQgdhb1ve91tU7/YhNCS3giBmzXoAXc66C5LGoX87TI6iFxMWdAfpRNsWH84hd5GV50gKKdVNok53ntjcJjQIDAQAB"
+}

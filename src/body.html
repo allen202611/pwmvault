@@ -1,0 +1,93 @@
+<div class="bg"><i class="b1"></i><i class="b2"></i></div>
+
+<!-- ============ 锁屏 ============ -->
+<div id="lockView">
+  <div class="lock-card">
+    <div class="brand">
+      <div class="mark">🔐</div>
+      <div>
+        <h1>密码本</h1>
+        <p>本地加密保存 · 不联网</p>
+      </div>
+    </div>
+
+    <div id="lockForm">
+      <h2>解锁</h2>
+      <p class="sub">输入主密码打开密码库。主密码不保存、不上传，忘记就真的打不开了。</p>
+      <div class="stack">
+        <div>
+          <label class="lab" for="pwdInput">主密码</label>
+          <div class="field">
+            <input id="pwdInput" type="password" placeholder="请输入主密码" autocomplete="current-password" spellcheck="false">
+            <button class="btn icon" id="btnPeekLock" title="显示/隐藏">👁</button>
+          </div>
+        </div>
+        <button class="btn primary" id="btnUnlock" style="height:46px">解 锁</button>
+        <div class="msg" id="lockMsg"></div>
+      </div>
+      <div class="hintline">
+        <span>🛡</span>
+        <span>整库在本机加密保存，不上传；<b>没有云端、没有账号、没有找回</b>。定期用「设置 → 导出备份」存一份到 U 盘。</span>
+      </div>
+    </div>
+
+    <div id="setupForm" hidden>
+      <h2>新建密码库</h2>
+      <p class="sub">第一次使用。主密码是唯一的钥匙——它不会被存下来，所以忘了就没了。</p>
+      <div class="stack">
+        <div>
+          <label class="lab" for="pwdNew">主密码（12 位以上，混合大小写 + 数字 + 符号）</label>
+          <div class="field">
+            <input id="pwdNew" type="password" placeholder="设置主密码" autocomplete="new-password" spellcheck="false">
+            <button class="btn icon" id="btnPeekNew" title="显示/隐藏">👁</button>
+          </div>
+          <div class="meter" id="meter"><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div>
+          <label class="lab" for="pwdNew2">再输一次</label>
+          <input id="pwdNew2" type="password" placeholder="确认主密码" autocomplete="new-password" spellcheck="false">
+        </div>
+        <label class="check" for="chkUnderstand">
+          <input type="checkbox" id="chkUnderstand">
+          <span>我知道主密码<b>无法找回</b>，接受「忘记即无法解密」。</span>
+        </label>
+        <button class="btn primary" id="btnCreate" style="height:46px">创建密码库</button>
+        <div class="msg" id="setupMsg"></div>
+      </div>
+      <div class="hintline">
+        <span>💡</span>
+        <span>另一种选择：点下面的按钮导入已有的加密备份，直接沿用原来的主密码。</span>
+      </div>
+      <button class="btn ghost" id="btnImportAtSetup" style="width:100%;margin-top:10px">导入加密备份文件…</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 主界面 ============ -->
+<main id="appView" hidden>
+  <div class="topbar glass">
+    <div class="mini"><div class="mark">🔐</div><b>密码本</b></div>
+    <div class="searchwrap">
+      <span>🔍</span>
+      <input id="search" type="text" placeholder="搜名称、账号、目标、标签…（Ctrl/⌘ + K）" spellcheck="false">
+    </div>
+    <div class="actions">
+      <button class="pill" id="statusPill" title="点一下暂停/恢复自动填充；Ctrl+Shift+X"><span class="dot"></span><span id="statusTxt">已解锁</span><span class="svc-dot" id="svcDot" title="服务：未连接"></span></button>
+      <button class="btn primary" id="btnAdd">＋ 新建</button>
+      <button class="btn icon" id="btnMatch" title="匹配测试">🎯</button>
+      <button class="btn icon" id="btnGen" title="生成强密码">🎲</button>
+      <button class="btn icon" id="btnSettings" title="设置">⚙</button>
+      <button class="btn icon" id="btnLock" title="立即锁定（Esc）">🔒</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <aside class="side pane glass" id="side"></aside>
+    <section class="listpane pane glass" id="listBox"></section>
+    <section class="detail pane glass" id="detailBox"></section>
+  </div>
+</main>
+
+<div id="clipBar"><span>📋 已复制，剪贴板将在 <b id="clipSec">30</b> 秒后清空</span></div>
+<div id="toastHost"></div>
+<div id="sheetHost"></div>

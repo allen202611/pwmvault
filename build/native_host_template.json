@@ -1,0 +1,9 @@
+{
+  "name": "com.pwmvault.bridge",
+  "description": "密码保险柜 本机桥（只在本机管道上答站点匹配）",
+  "path": "{EXE}",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://bffmmommeljhnociijlnjcbjmpgllfgn/"
+  ]
+}

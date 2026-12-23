@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>密码本</title>
+<style>
+  :root {
+    --bg: #14161A; --panel: #1E2126; --line: #3A4048;
+    --text: #E6E8EB; --dim: #9AA3AD; --off: #6B747D;
+    --glow: #4DFFA6; --bad: #FF5C5C;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; width: 320px; background: var(--bg); color: var(--text);
+    font: 13px/1.5 "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  }
+  header {
+    padding: 10px 14px 8px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: baseline; justify-content: space-between;
+  }
+  header b { font-size: 13px; letter-spacing: 2px; }
+  header span { color: var(--off); font-size: 11px; }
+  #body { padding: 8px 10px 10px; }
+  .site { color: var(--dim); font-size: 11px; margin: 2px 4px 8px; word-break: break-all; }
+  .item {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 3px;
+    padding: 8px 10px; margin-bottom: 6px; cursor: pointer;
+  }
+  .item:hover { border-color: var(--glow); }
+  .item .t { font-size: 12px; }
+  .item .a { color: var(--dim); font-size: 11px; margin-top: 2px; }
+  .item .n { color: var(--off); font-size: 11px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .idrow {
+    display: flex; align-items: baseline; gap: 8px; margin-top: 6px;
+    padding: 5px 8px; border: 1px solid var(--line); border-radius: 3px;
+    background: #16191D;
+  }
+  .item .idrow:hover { border-color: var(--glow); }
+  .item .idlab { color: var(--glow); font-size: 11px; flex: none; }
+  .item .idacc { color: var(--text); font-size: 12px; word-break: break-all; }
+  .empty { color: var(--off); font-size: 12px; padding: 8px 4px; }
+  .bad { color: var(--bad); font-size: 12px; padding: 8px 4px; }
+  footer { padding: 6px 14px 10px; color: var(--off); font-size: 11px; border-top: 1px solid var(--line); }
+  button {
+    all: unset; color: var(--glow); font-size: 12px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+  <header><b>密码本</b><span id="state">…</span></header>
+  <div id="body"><div class="empty">正在问本机密码本…</div></div>
+  <footer><button id="retry">重新查一次</button> · 密码只走本机管道</footer>
+  <script src="popup.js"></script>
+</body>
+</html>
