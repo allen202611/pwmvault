@@ -105,8 +105,15 @@ CSV 批量导入 · 分层加密备份与一键恢复 · 回收站 · 局域网�
 
 **用桌面版（推荐给人用）**
 
-到 `release/` 或 Releases 下载安装包，双击安装。
+仓库只发源码，不提供预编译安装包，避免分发未签名的二进制。需要 Python 3.12：
+
+```powershell
+python -m pip install -r requirements.txt
+python app\main.py
+```
+
 首次启动设置主密码（12 位以上），建库，然后就能录入了。
+`winrt-*` 那组包只影响证件 OCR，不装也能正常跑。
 
 **用单文件网页版（零安装）**
 

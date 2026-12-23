@@ -1,0 +1,24 @@
+# 密码保险柜 桌面版运行依赖（Python 3.12 / Windows 10 1809+ / 11 x64）
+#
+# 安装：
+#   python -m pip install -r requirements.txt
+#
+# 启动：
+#   python app\main.py
+
+PySide6>=6.6
+argon2-cffi>=23.1
+cryptography>=42
+
+# 证件 OCR：调用 Windows 系统自带 OCR 引擎，不需要模型文件。
+# 这组包缺失时程序照常启动，只是证件拍照识别不可用（ocr_extract.available() 返回 False）。
+winrt-runtime>=2.0
+winrt-Windows.Foundation
+winrt-Windows.Foundation.Collections
+winrt-Windows.Globalization
+winrt-Windows.Graphics.Imaging
+winrt-Windows.Media.Ocr
+winrt-Windows.Storage
+winrt-Windows.Storage.Streams
+
+# 本地服务（PwmVault/）只需 argon2-cffi + cryptography，见 PwmVault/requirements.txt
