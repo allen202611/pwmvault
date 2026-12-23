@@ -166,9 +166,10 @@ tests_ui/    界面断言测试
 clone 到任何路径都能直接跑，不需要设 `PYTHONPATH`（每个脚本按 `__file__` 自己定位仓库）：
 
 ```powershell
-$env:QT_QPA_PLATFORM = 'offscreen'          # 无显示器也能跑
-python tests_ui\test_ocr_rules.py           # 跑单个
-Get-ChildItem tests_ui\test_*.py | ForEach-Object { python $_.FullName }   # 全跑
+.\scripts\run-tests.ps1                       # 一条命令全跑，结束打印 total/failed
+
+$env:QT_QPA_PLATFORM = 'offscreen'            # 无显示器也能跑
+python tests_ui\test_ocr_rules.py             # 跑单个
 ```
 
 共 61 个用例。少数界面用例会把截图写到 `shots/`（已在 .gitignore），`test_portable.py` 会临时建出 `dist/PwmVault/` 并在结束时清掉。
