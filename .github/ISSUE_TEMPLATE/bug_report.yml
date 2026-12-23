@@ -1,0 +1,65 @@
+name: 问题反馈
+description: 软件没按预期工作
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **先看一眼：不要在 Issue 里贴真实的密码、库文件、身份证照片或任何凭据。**
+        截图前请把站点名、账号、路径里的用户名打掉。
+
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      description: 设置页里能看到，形如 v0.7.32
+      placeholder: v0.7.32
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: 系统
+      placeholder: Windows 11 23H2 / Windows 10 22H2
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 怎么复现
+      description: 一步一步写，从打开软件开始
+      placeholder: |
+        1. 打开 PwmVault，输入主密码解锁
+        2. 点列表里「微信」那一行
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期待什么
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际发生了什么
+      description: 有报错文字就整段贴上来；截图请打码
+    validations:
+      required: true
+
+  - type: dropdown
+    id: entry
+    attributes:
+      label: 从哪进的
+      options:
+        - 双击 start.bat / python app\main.py
+        - 零安装的 密码本.html
+        - 别的软件通过桥调用（巧手等）
+        - 不确定
+    validations:
+      required: true

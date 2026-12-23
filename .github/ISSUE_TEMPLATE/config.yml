@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全问题
+    url: https://github.com/allen202611/pwmvault/security/advisories/new
+    about: 发现漏洞请走私密报告，不要开公开 Issue
+  - name: 使用问题 / 想讨论
+    url: https://github.com/allen202611/pwmvault/discussions
+    about: 怎么用、怎么配、想接自己的 Agent，都可以在这里聊
