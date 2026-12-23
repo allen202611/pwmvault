@@ -4,7 +4,18 @@
 
 > 巧手（Mindreach）让 Agent 有了手，PwmVault 让它有钥匙。
 
-![保险柜列表](docs/screenshots/02-vault-list.png)
+<table>
+<tr>
+<td><img src="docs/screenshots/01-unlock.png" width="250"></td>
+<td><img src="docs/screenshots/02-vault-list.png" width="250"></td>
+<td><img src="docs/screenshots/03-storage-backup.png" width="250"></td>
+</tr>
+<tr>
+<td align="center">主密码解锁 · 不联网</td>
+<td align="center">保险柜列表 · 按站点分组</td>
+<td align="center">加密备份 · 导出即密文</td>
+</tr>
+</table>
 
 ---
 
