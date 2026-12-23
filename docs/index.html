@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PwmVault · 密码保险柜 — 给 AI Agent 的钥匙串</title>
+<meta name="description" content="给 AI Agent 的钥匙串：用一次性票据替你登录网页，票据里没有一个字符的密码。本地加密、离线、无账号。Apache-2.0，源码全开。">
+<meta property="og:title" content="PwmVault · 密码保险柜">
+<meta property="og:description" content="给 AI Agent 的钥匙串。用一次性票据替你登录网页，票据里没有一个字符的密码。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://allen202611.github.io/pwmvault/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root{
+    --bg:#0a0e0c; --panel:#111816; --panel2:#0e1412; --line:#1c2823;
+    --fg:#e8efeb; --dim:#8a9a93; --dim2:#5f6f68;
+    --green:#3ddc84; --green-dim:#1f7a4a; --green-glow:rgba(61,220,132,.18);
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg); color:var(--fg); font-family:var(--sans);
+    line-height:1.65; -webkit-font-smoothing:antialiased;
+    background-image:
+      radial-gradient(900px 500px at 50% -160px, rgba(61,220,132,.10), transparent 70%),
+      radial-gradient(600px 400px at 100% 100%, rgba(61,220,132,.04), transparent 70%);
+    background-repeat:no-repeat;
+  }
+  .wrap{max-width:1060px;margin:0 auto;padding:0 24px}
+  a{color:var(--green);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{font-family:var(--mono);font-size:.9em;background:#0d1411;border:1px solid var(--line);
+       border-radius:5px;padding:1px 6px;color:#b9e6cd}
+
+  /* 顶栏 */
+  header{border-bottom:1px solid var(--line);position:sticky;top:0;z-index:9;
+         background:rgba(10,14,12,.86);backdrop-filter:blur(10px)}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:60px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.4px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--green);
+       box-shadow:0 0 12px var(--green),0 0 24px var(--green-glow)}
+  .nav-links{display:flex;gap:22px;font-size:14px;color:var(--dim)}
+  .nav-links a{color:var(--dim)}
+  .nav-links a:hover{color:var(--green);text-decoration:none}
+
+  /* 首屏 */
+  .hero{padding:84px 0 56px;text-align:center}
+  .badge{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dim);
+         border:1px solid var(--line);background:var(--panel2);border-radius:999px;
+         padding:5px 14px;margin-bottom:26px;letter-spacing:.3px}
+  .badge .dot{width:6px;height:6px;box-shadow:0 0 8px var(--green)}
+  h1{font-size:clamp(34px,6vw,58px);line-height:1.12;letter-spacing:-1.2px;font-weight:800}
+  h1 .vault{color:var(--green)}
+  .tagline{margin-top:20px;font-size:clamp(16px,2.4vw,20px);color:var(--dim);max-width:660px;margin-left:auto;margin-right:auto}
+  .tagline strong{color:var(--fg);font-weight:600}
+  .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:34px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:9px;
+       font-size:15px;font-weight:600;border:1px solid transparent;transition:.18s}
+  .btn-primary{background:var(--green);color:#04120a}
+  .btn-primary:hover{background:#4ff09a;text-decoration:none;box-shadow:0 0 24px var(--green-glow)}
+  .btn-ghost{border-color:var(--line);color:var(--fg);background:var(--panel2)}
+  .btn-ghost:hover{border-color:var(--green-dim);text-decoration:none}
+
+  /* 截图 */
+  .shots{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:8px 0 8px}
+  .shot{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel);
+        box-shadow:0 18px 50px -24px rgba(0,0,0,.9)}
+  .shot img{display:block;width:100%;height:auto}
+  .shot .cap{padding:10px 12px 12px;font-size:12.5px;color:var(--dim);text-align:center;
+             border-top:1px solid var(--line)}
+
+  /* 段落 */
+  section{padding:56px 0}
+  .sec-title{font-size:13px;letter-spacing:2.4px;text-transform:uppercase;color:var(--green-dim);
+             font-weight:700;margin-bottom:14px}
+  h2{font-size:clamp(24px,3.4vw,32px);letter-spacing:-.5px;margin-bottom:18px;font-weight:700}
+  p.lead{color:var(--dim);font-size:16.5px;max-width:780px}
+
+  /* 卡片 */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(258px,1fr));gap:16px;margin-top:26px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:22px;
+        position:relative;overflow:hidden}
+  .card::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.014) 0 1px,transparent 1px 3px)}
+  .card h3{font-size:16px;margin-bottom:8px;font-weight:650}
+  .card p{font-size:14.5px;color:var(--dim);position:relative}
+  .card .ico{width:26px;height:26px;margin-bottom:12px;color:var(--green);opacity:.9}
+
+  /* 代码块 */
+  pre{background:#080c0a;border:1px solid var(--line);border-radius:11px;padding:18px 20px;
+      overflow-x:auto;margin-top:20px}
+  pre code{background:none;border:none;padding:0;color:#c8e8d6;font-size:13.5px;line-height:1.85}
+  .c-comment{color:#4d6358}
+
+  /* 对照表 */
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px}
+  .pair .card.alt{border-color:var(--green-dim);background:linear-gradient(180deg,rgba(61,220,132,.06),transparent 60%),var(--panel)}
+
+  /* 页脚 */
+  footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--dim2);font-size:13.5px}
+  .foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center}
+
+  @media(max-width:760px){
+    .shots{grid-template-columns:1fr;gap:14px}
+    .pair{grid-template-columns:1fr}
+    .nav-links{display:none}
+    .hero{padding:56px 0 38px}
+    section{padding:40px 0}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <div class="brand"><span class="dot"></span>PwmVault</div>
+    <nav class="nav-links">
+      <a href="#how">它怎么工作</a>
+      <a href="#start">快速开始</a>
+      <a href="#pair">搭配巧手</a>
+      <a href="https://github.com/allen202611/pwmvault" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="hero">
+    <div class="badge"><span class="dot"></span>v0.7.32 · Apache-2.0 · Windows 10/11</div>
+    <h1>给 Agent 的<span class="vault">钥匙串</span></h1>
+    <p class="tagline">
+      AI 能替你点网页了，但登录那一步总要你交密码。<br>
+      PwmVault 把这一步接过来：<strong>Agent 拿到的是一次性票据，票据里没有一个字符的密码。</strong>
+    </p>
+    <div class="cta">
+      <a class="btn btn-primary" href="https://github.com/allen202611/pwmvault" target="_blank" rel="noopener">看源码</a>
+      <a class="btn btn-ghost" href="#start">怎么跑起来</a>
+    </div>
+  </div>
+
+  <div class="shots">
+    <div class="shot">
+      <img src="screenshots/01-unlock.png" alt="主密码解锁界面" width="760" height="1340" loading="lazy">
+      <div class="cap">主密码解锁 · 全程不联网</div>
+    </div>
+    <div class="shot">
+      <img src="screenshots/02-vault-list.png" alt="保险柜列表" width="760" height="1340" loading="lazy">
+      <div class="cap">按站点分组 · 组内多身份</div>
+    </div>
+    <div class="shot">
+      <img src="screenshots/03-storage-backup.png" alt="存放与备份" width="760" height="1340" loading="lazy">
+      <div class="cap">导出即密文 · 备份可分层</div>
+    </div>
+  </div>
+
+</div>
+
+<section id="how">
+  <div class="wrap">
+    <div class="sec-title">How it works</div>
+    <h2>钥匙留在柜子里，只把门开一次</h2>
+    <p class="lead">
+      传统做法是把密码交给自动化工具，等于把钥匙复印一把给它。PwmVault 反过来：
+      Agent 说「我要登录这个站点的这个身份」，柜子验过调用方，才签一张票据——
+      <strong>哪个身份、哪个窗口、60 秒内有效、只能用一次</strong>，然后由柜子自己往目标窗口填。
+      Agent 全程碰不到密码。
+    </p>
+
+    <div class="grid">
+      <div class="card">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+        </svg>
+        <h3>字段级加密</h3>
+        <p>主密码经 Argon2id 派生，只存在内存；库体 AES-256-GCM 整体加密，备份导出的是密文。库文件离开本机且没有主密码时无法解开。</p>
+      </div>
+      <div class="card">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18"/>
+        </svg>
+        <h3>不联网，也没账号</h3>
+        <p>进程不发起任何网络请求。没有注册、没有同步、没有遥测。数据只有一份，就在你自己的硬盘上。</p>
+      </div>
+      <div class="card">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/>
+        </svg>
+        <h3>每一步都留痕</h3>
+        <p>谁、在什么时候、要了哪个站点的哪个身份，全部进审计日志。没记录的读取不发生。</p>
+      </div>
+      <div class="card">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 15h4"/>
+        </svg>
+        <h3>证件拍照自动填</h3>
+        <p>身份证、驾照、护照拍一张，本机 OCR 识别后按版式规则回填，不需要你点「识别」再点「写入」。照片不进云端。</p>
+      </div>
+      <div class="card">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+        </svg>
+        <h3>两份形态</h3>
+        <p>桌面版是完整能力；另有一个零安装的单文件 <code>密码本.html</code>，双击就能用，适合换机器临时查。</p>
+      </div>
+      <div class="card">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M4 6h16M4 12h10M4 18h13"/>
+        </svg>
+        <h3>删错了还能捞回来</h3>
+        <p>回收站、分层备份、启动自检。误删一条不会当场变成事故。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="start" style="background:var(--panel2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <div class="sec-title">Quick start</div>
+    <h2>三步，不需要装什么框架</h2>
+    <p class="lead">
+      仓库只提供源码，不提供预编译安装包——你需要知道自己电脑上跑的是什么。
+      Windows 10 1809 / 11 64 位，Python 3.12。
+    </p>
+    <pre><code><span class="c-comment"># 1. 拿源码</span>
+git clone https://github.com/allen202611/pwmvault.git
+cd pwmvault
+
+<span class="c-comment"># 2. 装依赖（PySide6 + 加密库 + 证件识别的 winrt 包）</span>
+pip install -r requirements.txt
+
+<span class="c-comment"># 3. 起界面</span>
+python app\main.py
+
+<span class="c-comment"># 想先跑测试，一条命令</span>
+.\scripts\run-tests.ps1     <span class="c-comment"># 61 个界面断言，退出码反映结果</span></code></pre>
+  </div>
+</section>
+
+<section id="pair">
+  <div class="wrap">
+    <div class="sec-title">Pairs with</div>
+    <h2>和巧手一起用，才是完整的一双手</h2>
+    <p class="lead">
+      两个项目独立安装、独立运行，任一方不存在都不影响另一方。凑在一起时，
+      Agent 既能操作桌面，也能登录网页。
+    </p>
+
+    <div class="pair">
+      <div class="card">
+        <h3>巧手 Mindreach · 手</h3>
+        <p>
+          本地 Windows 执行层：按含义定位控件、点击、打字、滚动，可审计可撤销，四档安全模式。
+          截图不回传模型。最初是为手不方便的人做的。
+        </p>
+        <p style="margin-top:12px"><a href="https://github.com/allen202611/mindreach" target="_blank" rel="noopener">github.com/allen202611/mindreach →</a></p>
+      </div>
+      <div class="card alt">
+        <h3>PwmVault · 钥匙</h3>
+        <p>
+          巧手让 Agent 有了手，PwmVault 让它有钥匙。巧手要操作某站点，向柜子要一张一次性票据；
+          柜子自己把字填进去，巧手接着干活。
+        </p>
+        <p style="margin-top:12px"><a href="巧手联动接口-v2.md">联动接口契约 v2 →</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      Apache-2.0 · 源码全开 · 无遥测<br>
+      <span style="color:var(--dim2)">Copyright © 2026 allen202611</span>
+    </div>
+    <div style="display:flex;gap:20px">
+      <a href="https://github.com/allen202611/pwmvault">源码</a>
+      <a href="https://github.com/allen202611/pwmvault/blob/main/SECURITY.md">安全政策</a>
+      <a href="https://github.com/allen202611/pwmvault/blob/main/CHANGELOG.md">变更记录</a>
+      <a href="https://github.com/allen202611/mindreach">巧手</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
