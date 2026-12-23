@@ -2,6 +2,8 @@
 
 **给 Agent 的钥匙串。** 本地加密、离线运行、可审计的凭据中枢。
 
+[产品页](https://allen202611.github.io/pwmvault/) · [源码](https://github.com/allen202611/pwmvault) · [安全政策](SECURITY.md) · [变更记录](CHANGELOG.md)
+
 > 巧手（Mindreach）让 Agent 有了手，PwmVault 让它有钥匙。
 
 <table>
