@@ -10,6 +10,7 @@ jobs:
   ui-assertions:
     name: UI assertions (61 scripts)
     runs-on: windows-latest
+    timeout-minutes: 45
     env:
       # 断言脚本大量直接 print 中文和 ✓/×，GitHub 跑者控制台默认 cp1252，
       # 会抛 UnicodeEncodeError 把整批脚本判死，必须在进程级强制 UTF-8。
@@ -41,14 +42,31 @@ jobs:
       - name: Run tests_ui
         shell: pwsh
         run: |
+          # 每个脚本单独限时：跑者上没有真实桌面，个别脚本（托盘、热键、桥接端口）
+          # 可能一直等下去。卡住要立刻判失败并指名，不能把整个作业拖到 6 小时默认上限。
+          $limitSec = 240
           $fail = @()
+          $slow = @()
           $scripts = Get-ChildItem tests_ui\test_*.py | Sort-Object Name
           foreach ($s in $scripts) {
             Write-Host "== $($s.Name)" -ForegroundColor Cyan
-            python $s.FullName
-            if ($LASTEXITCODE -ne 0) { $fail += $s.Name }
+            $sw = [Diagnostics.Stopwatch]::StartNew()
+            $p = Start-Process -FilePath 'python' -ArgumentList $s.FullName -PassThru -NoNewWindow
+            if (-not $p.WaitForExit($limitSec * 1000)) {
+              try { $p.Kill() } catch {}
+              $sw.Stop()
+              Write-Host ("   TIMEOUT (>{0}s)" -f $limitSec) -ForegroundColor Red
+              $fail += ($s.Name + '(timeout)')
+              continue
+            }
+            $sw.Stop()
+            $sec = [math]::Round($sw.Elapsed.TotalSeconds, 1)
+            Write-Host ("   {0}s exit={1}" -f $sec, $p.ExitCode)
+            if ($sec -ge 60) { $slow += ("{0}={1}s" -f $s.Name, $sec) }
+            if ($p.ExitCode -ne 0) { $fail += $s.Name }
           }
           Write-Host ""
+          if ($slow.Count -gt 0) { Write-Host ("slow: " + ($slow -join ', ')) }
           Write-Host "total=$($scripts.Count) failed=$($fail.Count)"
           if ($fail.Count -gt 0) {
             Write-Host "failed: $($fail -join ', ')" -ForegroundColor Red
