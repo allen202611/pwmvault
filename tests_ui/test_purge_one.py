@@ -19,7 +19,7 @@ app = QApplication([])
 from pwm.vault import Vault  # noqa: E402
 import screen_trash as ST  # noqa: E402
 
-src = r"C:\Users\13069\AppData\Local\PwmVault-Dev\demo-data\vault.pvault"
+src = os.path.join(os.environ["LOCALAPPDATA"], "PwmVault-Dev", "demo-data", "vault.pvault")
 tmpdir = os.path.join(os.environ.get("TEMP", r"D:\Cache\Temp"), "pwm-purgeone")
 shutil.rmtree(tmpdir, ignore_errors=True)
 os.makedirs(tmpdir, exist_ok=True)

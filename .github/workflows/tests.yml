@@ -10,6 +10,13 @@ jobs:
   ui-assertions:
     name: UI assertions (61 scripts)
     runs-on: windows-latest
+    env:
+      # 断言脚本大量直接 print 中文和 ✓/×，GitHub 跑者控制台默认 cp1252，
+      # 会抛 UnicodeEncodeError 把整批脚本判死，必须在进程级强制 UTF-8。
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: "utf-8"
+      QT_QPA_PLATFORM: "offscreen"
+      QT_QPA_FONTDIR: "C:\\Windows\\Fonts"
     steps:
       - uses: actions/checkout@v4
 
@@ -22,11 +29,17 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      # 有 11 个脚本把「演示库」当输入：
+      #   %LOCALAPPDATA%\PwmVault-Dev\demo-data\vault.pvault
+      # 那是本机开发残留，不进仓库。这里用 app\demo_lib.py 在跑者上重建一份；
+      # 它是幂等的（库已存在就原样打开），本地跑过不会被覆盖。
+      - name: Prepare demo vault
+        shell: pwsh
+        run: |
+          python app\demo_lib.py
+
       - name: Run tests_ui
         shell: pwsh
-        env:
-          QT_QPA_PLATFORM: offscreen
-          QT_QPA_FONTDIR: C:\Windows\Fonts
         run: |
           $fail = @()
           $scripts = Get-ChildItem tests_ui\test_*.py | Sort-Object Name
