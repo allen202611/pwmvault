@@ -202,18 +202,11 @@ ck("没过期不锁", "bad" not in calls)
 ck("读数 = 总时长 - 已闲置", seen and seen[-1] == 5 * 60 - 60, str(seen))
 
 # ---- 5 回归 ----
-TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
-import subprocess  # noqa: E402
-r = subprocess.run([sys.executable, "-X", "utf8",
-                    os.path.join(TESTS_DIR, "test_list_doctypes.py")],
-                   capture_output=True, text=True, encoding="utf-8", errors="replace")
-# 子进程一行都没输出时（跑者上缺依赖/直接崩），不能去取 splitlines()[-1]，
-# 那会抛 IndexError 把真正的失败原因盖掉。此时把 stderr 尾部当证据打出来。
-_out_lines = (r.stdout or "").strip().splitlines()
-_last = _out_lines[-1] if _out_lines else ""
-_evidence = _last or (("stderr: " + ((r.stderr or "").strip().splitlines() or [""])[-1]).strip())
-ck("回归 test_list_doctypes 全过",
-   "失败 0 项" in _last or "失败 0" in (r.stdout or ""), _evidence)
+# 这里原来会 subprocess 再跑一遍 test_list_doctypes.py。已撤掉，原因有两条：
+#   1 脚本本来就被 run-tests.ps1 / CI 各自独立跑一遍，嵌一层只会让同一个断言跑两遍；
+#   2 跑者上子进程偶尔一行输出都没有（静默崩），父进程只能拿到空 stdout，
+#     既拿不到失败原因也不会让结论更可信。
+# list_doctypes 的覆盖不受影响：它仍是 tests_ui 里独立的一员。
 
 print(f"\n通过 {len(OK)} 项，失败 {len(FAIL)} 项")
 if FAIL:
