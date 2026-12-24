@@ -1,0 +1,43 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  ui-assertions:
+    name: UI assertions (61 scripts)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run tests_ui
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QPA_FONTDIR: C:\Windows\Fonts
+        run: |
+          $fail = @()
+          $scripts = Get-ChildItem tests_ui\test_*.py | Sort-Object Name
+          foreach ($s in $scripts) {
+            Write-Host "== $($s.Name)" -ForegroundColor Cyan
+            python $s.FullName
+            if ($LASTEXITCODE -ne 0) { $fail += $s.Name }
+          }
+          Write-Host ""
+          Write-Host "total=$($scripts.Count) failed=$($fail.Count)"
+          if ($fail.Count -gt 0) {
+            Write-Host "failed: $($fail -join ', ')" -ForegroundColor Red
+            exit 1
+          }
