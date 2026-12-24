@@ -207,8 +207,13 @@ import subprocess  # noqa: E402
 r = subprocess.run([sys.executable, "-X", "utf8",
                     os.path.join(TESTS_DIR, "test_list_doctypes.py")],
                    capture_output=True, text=True, encoding="utf-8", errors="replace")
-ck("回归 test_list_doctypes 全过", "失败 0 项" in (r.stdout or "").splitlines()[-1]
-   or "失败 0" in (r.stdout or ""), (r.stdout or "").strip().splitlines()[-1:])
+# 子进程一行都没输出时（跑者上缺依赖/直接崩），不能去取 splitlines()[-1]，
+# 那会抛 IndexError 把真正的失败原因盖掉。此时把 stderr 尾部当证据打出来。
+_out_lines = (r.stdout or "").strip().splitlines()
+_last = _out_lines[-1] if _out_lines else ""
+_evidence = _last or (("stderr: " + ((r.stderr or "").strip().splitlines() or [""])[-1]).strip())
+ck("回归 test_list_doctypes 全过",
+   "失败 0 项" in _last or "失败 0" in (r.stdout or ""), _evidence)
 
 print(f"\n通过 {len(OK)} 项，失败 {len(FAIL)} 项")
 if FAIL:

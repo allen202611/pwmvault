@@ -163,7 +163,13 @@ ck("普通模式六个颜色互不相同",
    len({bl.tier_color(t) for t in bl.ORDER}) == 6)
 
 # ---- 6 文件锁 ----
-ck("state.lock 存在", (bl.link_dir() / bl.LOCK_NAME).exists())
+# 锁文件是「写入时按需建出来的」，不是仓库里带的；所以这里先自己拿一次锁，
+# 不能指望前面的用例已经把 state.lock 留在盘上（跑者上是全新临时目录）。
+with bl._lock() as got:
+    ck("能拿到 state.lock", got is True)
+ck("state.lock 已建出", (bl.link_dir() / bl.LOCK_NAME).exists())
+with bl._lock() as got2:
+    ck("锁用完就释放，还能再拿", got2 is True)
 if key:
     out5 = bl.write_state("supporter", "fp-abc123", "pwmvault", code=code)
     ck("锁已释放，还能再写", out5.get("ok") is True, str(out5))

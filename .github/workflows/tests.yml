@@ -29,6 +29,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+          # Pillow 只在测试造坏包（test_msix_manifest 的 fake 图标）时用到，
+          # 运行时不需要，所以不在 requirements.txt 里。
+          pip install pillow
 
       # 有 11 个脚本把「演示库」当输入：
       #   %LOCALAPPDATA%\PwmVault-Dev\demo-data\vault.pvault
@@ -45,10 +48,24 @@ jobs:
           # 每个脚本单独限时：跑者上没有真实桌面，个别脚本（托盘、热键、桥接端口）
           # 可能一直等下去。卡住要立刻判失败并指名，不能把整个作业拖到 6 小时默认上限。
           $limitSec = 240
+          # 这两个要真实桌面（剪贴板、输入焦点、真窗口事件循环），跑者的 offscreen
+          # 环境里会一直等到超时，属于环境不合而不是代码坏了：公开 CI 里显式跳过并写明理由，
+          # 本机仍然照跑（scripts\run-tests.ps1 不认这个跳过表）。
+          $skip = @{
+            'test_copy_account.py'  = '需要真实剪贴板与焦点'
+            'test_edit_doctypes.py' = '需要真实窗口事件循环（本机 135s，跑者上不收敛）'
+          }
           $fail = @()
           $slow = @()
+          $ran = @()
+          $skipped = @()
           $scripts = Get-ChildItem tests_ui\test_*.py | Sort-Object Name
           foreach ($s in $scripts) {
+            if ($skip.ContainsKey($s.Name)) {
+              Write-Host ("== $($s.Name)  跳过：" + $skip[$s.Name]) -ForegroundColor Yellow
+              $skipped += ("{0}({1})" -f $s.Name, $skip[$s.Name])
+              continue
+            }
             Write-Host "== $($s.Name)" -ForegroundColor Cyan
             $sw = [Diagnostics.Stopwatch]::StartNew()
             $p = Start-Process -FilePath 'python' -ArgumentList $s.FullName -PassThru -NoNewWindow
@@ -62,12 +79,14 @@ jobs:
             $sw.Stop()
             $sec = [math]::Round($sw.Elapsed.TotalSeconds, 1)
             Write-Host ("   {0}s exit={1}" -f $sec, $p.ExitCode)
+            $ran += $s.Name
             if ($sec -ge 60) { $slow += ("{0}={1}s" -f $s.Name, $sec) }
             if ($p.ExitCode -ne 0) { $fail += $s.Name }
           }
           Write-Host ""
           if ($slow.Count -gt 0) { Write-Host ("slow: " + ($slow -join ', ')) }
-          Write-Host "total=$($scripts.Count) failed=$($fail.Count)"
+          if ($skipped.Count -gt 0) { Write-Host ("skipped: " + ($skipped -join ', ')) -ForegroundColor Yellow }
+          Write-Host "total=$($scripts.Count) ran=$($ran.Count) skipped=$($skipped.Count) failed=$($fail.Count)"
           if ($fail.Count -gt 0) {
             Write-Host "failed: $($fail -join ', ')" -ForegroundColor Red
             exit 1
