@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "密码保险柜 · 自动填充",
-  "version": "0.7.32",
+  "version": "0.7.33",
   "description": "用本机「密码保险柜」里已解锁的条目填充登录表单；只连本机回环地址，不上网。",
   "permissions": [
     "activeTab",

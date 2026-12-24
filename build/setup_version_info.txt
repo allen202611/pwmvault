@@ -15,12 +15,12 @@ VSVersionInfo(
       StringTable('080404B0', [
         StringStruct('CompanyName', 'PwmVault'),
         StringStruct('FileDescription', '密码保险柜 安装程序'),
-        StringStruct('FileVersion', '0.7.32.0'),
+        StringStruct('FileVersion', '0.7.33.0'),
         StringStruct('InternalName', 'PwmVault-Setup'),
         StringStruct('LegalCopyright', 'PwmVault'),
         StringStruct('OriginalFilename', 'PwmVault-Setup.exe'),
         StringStruct('ProductName', '密码保险柜'),
-        StringStruct('ProductVersion', '0.7.32'),
+        StringStruct('ProductVersion', '0.7.33'),
       ])
     ]),
     VarFileInfo([VarStruct('Translation', [2052, 1200])])
