@@ -175,7 +175,22 @@ def handle(home: str, message: dict, ctx: dict) -> dict | None:
             "error": {"code": -32601, "message": f"Method not found: {method}"}}
 
 
+def _force_utf8() -> None:
+    """stdio 上的 JSON-RPC 必须是 UTF-8。
+
+    打包成 exe 后 Windows 会把管道按系统页（cp936）解码，中文工具描述到客户端
+    就变成乱码。这里三个流都强制成 UTF-8，且对非 UTF-8 输入用 replace 兜底，
+    绝不让一条解码异常把整个会话打断。
+    """
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:                                  # noqa: BLE001
+            pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    _force_utf8()
     home = default_home()
     for arg in (argv if argv is not None else sys.argv[1:]):
         if arg.startswith("--home="):

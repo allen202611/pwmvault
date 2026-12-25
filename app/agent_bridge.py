@@ -12,6 +12,7 @@ AI 需要的是"取账号密码 / 取动态码"，权限和审计都不同，混
 from __future__ import annotations
 
 import json
+import logging
 import os
 import threading
 import time
@@ -25,6 +26,8 @@ MAX_BODY = 64 * 1024
 RATE_LIMIT = 40          # 每分钟
 RATE_WINDOW = 60.0
 
+log = logging.getLogger("pwmvault.agent")
+
 
 class _Server(ThreadingHTTPServer):
     allow_reuse_address = os.name != "nt"
@@ -34,12 +37,18 @@ class _Server(ThreadingHTTPServer):
 class AgentBridge:
     def __init__(self, vault, home: Optional[str] = None, ports=DEFAULT_PORTS,
                  parent=None, quiet: bool = True, audit=None, toast=None,
-                 hint=None) -> None:
+                 hint=None, unlocker=None) -> None:
         # vault 可以是实例，也可以是「取当前库」的可调用对象：
         # 主程序换库/重新解锁后实例会变，固定实例会让 AI 通道一直看到旧库。
         self.vault = vault
         # hint(title)->url：老条目把主页存成网址时，给 AI 补一个更贴的登录页
         self.hint = hint
+        # unlocker()->str：到点自动锁定之后，Agent 来敲门时按 host_unlock.seal
+        # 静默再解一次（不弹主密码）。人手动锁定仍然有效，这条只在
+        # 「未解锁 + 托管解锁开关打开 + 封包对得上」时才动。
+        self.unlocker = unlocker
+        self._unlock_fail_at = 0.0
+        self._unlock_state = ""
         self.home = os.path.abspath(home or os.path.expanduser("~"))
         self.ports = tuple(ports)
         self.quiet = quiet
@@ -106,6 +115,36 @@ class AgentBridge:
 
     # ---------------- 主线程转发 ----------------
 
+    def _silent_unlock(self) -> str:
+        """到点自动锁定后，Agent 来敲门时按封包静默再解一次。
+
+        只在「库确实锁着」时动手；人手动锁定后下一个 Agent 请求也会重新解开，
+        这是刻意的（无人值守场景不能等人回来敲主密码），但只在托管解锁开关
+        打开、且 DPAPI 封包对得上当前库时才成立。失败退避 30 秒，避免每次
+        请求都去撞一次 DPAPI。
+        """
+        if self.unlocker is None:
+            log.info("静默解锁：没有挂 unlocker，跳过")
+            return ""
+        v = self._v()
+        if v is None or getattr(v, "unlocked", False):
+            log.info("静默解锁：库已解锁或没有库，跳过（unlocked=%s）", getattr(v, "unlocked", None))
+            return ""
+        now = time.monotonic()
+        if self._unlock_fail_at and now - self._unlock_fail_at < 30.0:
+            log.info("静默解锁：上次失败 %.0fs 前，退避中", now - self._unlock_fail_at)
+            return ""
+        try:
+            state = str(self.unlocker() or "")
+        except Exception as exc:                           # noqa: BLE001
+            state = f"{exc.__class__.__name__}: {exc}"
+        log.info("静默解锁：unlocker 返回 %s", state)
+        self._unlock_state = state
+        if state != "ok":
+            if state not in ("disabled", "no-vault", "no-config", "no-home", "already"):
+                self._unlock_fail_at = now
+        return state
+
     def _run(self, request: dict) -> dict:
         """只在主线程执行：能安全碰库，也能弹授权框。"""
         action = str(request.get("action") or "")
@@ -117,10 +156,16 @@ class AgentBridge:
             return {"ok": False, "result": "disabled",
                     "error": "密码保险柜还没允许 AI 调用。打开密码保险柜 → 设置 → 给 AI 用 → 打开开关。"}
 
+        # 库被自动锁定后，Agent 仍要能干活：按托管解锁封包静默解开，不问主密码。
+        unlock_state = self._silent_unlock()
+        if unlock_state == "ok":
+            self._log(client, action, "unlock", "", "托管解锁封包静默解开（自动锁定后）")
+
         if action == "status":
             out = agentserve.status(self._v(), self.home)
             out["client"] = client
             out["trusted"] = agentserve.client_state(cfg, client)["trusted"]
+            out["host_unlock"] = self._unlock_state
             return out
 
         # 未信任的客户端：先问一次人
@@ -358,9 +403,10 @@ def _make_dispatcher(parent, bridge: AgentBridge):
     return _Dispatcher(parent)
 
 
-def make_agent_bridge(vault, home=None, parent=None, audit=None, quiet=True, hint=None):
+def make_agent_bridge(vault, home=None, parent=None, audit=None, quiet=True, hint=None,
+                      unlocker=None):
     srv = AgentBridge(vault, home=home, parent=parent, audit=audit, quiet=quiet,
-                      hint=hint)
+                      hint=hint, unlocker=unlocker)
     try:
         srv.start()
     except OSError:

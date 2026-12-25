@@ -747,10 +747,6 @@ class ListScreen(QWidget):
         self._backer_rect = None     # 徽章位置；未点亮时是入口小字
         self._press_off: dict[tuple, float] = {}
         self._sel_key = None
-        # 详情浮层（0.7.33）：点一下条目就在页面中间弹开，点空白/ Esc 收起。
-        # 底部那条 224 高的卡留着当"随手看"，浮层才是看全的信息面板。
-        self._card_open = False
-        self._card_close_hit = QRect()
         self._btn = BtnLayer()          # 按钮四态与点击闸门（0.7.20）
         # BtnLayer 字符串键 → 既有元组动作（_hit / _activate 仍走元组）
         self._btn_actions = {
@@ -809,7 +805,6 @@ class ListScreen(QWidget):
                              else ("site", 0))
         else:
             self._sel_key = None
-        self._card_open = False        # 换了一套数据，浮层跟着关
         self.update()
 
     def show_revealed(self, entry_id: str, text: str, seconds: int = 8) -> None:
@@ -1084,70 +1079,22 @@ class ListScreen(QWidget):
         return QRect(DETAIL.left(), DETAIL.bottom() - h + 1, DETAIL.width(), h)
 
     def _view_rect(self) -> QRect:
-        """列表可视区：上沿固定，下沿跟着详情卡长高而上收。
-
-        浮层打开时底部卡不画，列表直接铺到详情槽的下沿。
-        """
+        """列表可视区：上沿固定，下沿跟着详情卡长高而上收。"""
         top = VIEW.top()
-        bottom = DETAIL.bottom() if self._card_open else self._detail_rect().top() - 12
         return QRect(VIEW.left(), top, VIEW.width(),
-                     max(140, bottom - top))
-
-    def _overlay_rect(self) -> QRect:
-        """浮层面板：横向与底部卡同宽（56..704），纵向按内容长、居中于门板。
-
-        底部卡 224 高是硬约束，证件 6 个字段就要顶出去；浮层给到 62% 门板高，
-        证件/银行卡/登录都能一次看全。
-        """
-        need = 470
-        floor = 320
-        try:
-            item = self._selected()[1]
-            if item and doc_types.is_doc(item.get("template") or ""):
-                specs = doc_rows.field_specs(item["template"], item.get("doc_vals") or {})
-                rows = (len(specs) + 1) // 2
-                # 证件没有底部三键，面板只按字段+编辑键的高度走，不留死白
-                extra = (10 + doc_rows.DOC_THUMB) if item.get("photos") else 0
-                need = 76 + rows * doc_rows.DOC_FIELD_H + extra + 56
-                floor = 240
-        except Exception:
-            need = 470
-        h = max(floor, min(int(need), int(DOOR.height() * 0.66)))
-        y = DOOR.top() + (DOOR.height() - h) // 2
-        return QRect(DETAIL.left(), y, DETAIL.width(), h)
-
-    def _card_rect(self) -> QRect:
-        """当前详情卡画在哪儿：浮层开→居中面板，否则→底部槽。"""
-        return self._overlay_rect() if self._card_open else self._detail_rect()
-
-    def open_card(self) -> None:
-        self._card_open = True
-        self.update()
-
-    def close_card(self) -> None:
-        if not self._card_open:
-            return
-        self._card_open = False
-        self.update()
+                     max(140, self._detail_rect().top() - 12 - top))
 
     def _scroll_bar(self) -> QRect:
         """列表右侧那条滚动条（只在装不下时出现）。"""
         v = self._view_rect()
         return QRect(v.right() - 6, v.top() + 2, 5, max(0, v.height() - 4))
 
-    def _card_btns(self, D: QRect | None = None):
-        """底部动作键：填入 / 打开 / 复制（改了密码再多一个「历史」，四键等宽）。
-
-        D 不传就按当前卡的位置走：浮层贴面板下沿，底部槽仍按老位置 top+174。
-        """
+    def _card_btns(self):
+        """底部动作键：填入 / 打开 / 复制（改了密码再多一个「历史」，四键等宽）。"""
         item = self._selected()[1]
-        # 证件卡本来就没画底部三键（填入/打开/复制），浮层里更不能留三个看不见的热区
-        if (self._card_open and item
-                and doc_types.is_doc(item.get("template") or "")):
-            return (None, None, None, None)
         n = int(item.get("hist") or 0) if item else 0
-        d = D if D is not None else self._card_rect()
-        top = (d.bottom() - CARD_BTN_H - 16) if self._card_open else (d.top() + 174)
+        d = self._detail_rect()
+        top = d.top() + 174
         left, right = d.left() + 16, d.right() - 16
         span = right - left
         gap = 12
@@ -1174,9 +1121,9 @@ class ListScreen(QWidget):
                       enabled=self._expand_all_available())
         sel = self._sel_key is not None
         fl, op, cp, hs = self._card_btns()
-        for k, r in (("card_fill", fl), ("open", op), ("copy", cp)):
-            if r is not None:
-                self._btn.add(k, r, enabled=sel)
+        self._btn.add("card_fill", fl, enabled=sel)
+        self._btn.add("open", op, enabled=sel)
+        self._btn.add("copy", cp, enabled=sel)
         if hs is not None:
             self._btn.add("hist", hs, enabled=True)
 
@@ -1212,15 +1159,9 @@ class ListScreen(QWidget):
                 self._sel_key = parent
                 return
         self._sel_key = keys[0] if keys else None
-        if self._card_open and not self._sel_key:
-            self._card_open = False        # 条目被筛没/删掉，浮层别挂着空壳
 
     # ---------------------------------------------------------------- 命中
     def _hit(self, pos: QPoint):
-        # 浮层右下角那个 ✕：只认它自己；面板外的「点空白」在 mousePressEvent 里
-        # 先收起浮层再照常处理，所以点另一行 = 一步切到那一条。
-        if self._card_open and self._card_close_hit.contains(pos):
-            return ("card_close",)
         if SEARCH.contains(pos):
             return ("search",)
         if LOCK_BTN.contains(pos):
@@ -1352,9 +1293,6 @@ class ListScreen(QWidget):
             return
         self.setFocus(Qt.FocusReason.MouseFocusReason)
         pos = e.position().toPoint()
-        # 浮层开着：点面板外先收起（顺手继续走正常流程，点另一行就是一步切页）
-        if self._card_open and not self._overlay_rect().contains(pos):
-            self.close_card()
         # 滚动条：按住就能拖，先于一切热区判断
         if self._max_scroll() > 0 and self._scroll_bar().adjusted(-8, -4, 10, 4).contains(pos):
             self._scroll_drag = True
@@ -1538,10 +1476,7 @@ class ListScreen(QWidget):
         elif key[0] == "item":
             self._sel_key = key
             self._sync_totp_timer()
-            self.open_card()          # 点一下条目 = 详情浮层弹开（0.7.33）
             self.update()
-        elif key[0] == "card_close":
-            self.close_card()
         elif key[0] == "lock":
             self.locked.emit()
         elif key[0] == "vaultname":
@@ -1813,10 +1748,7 @@ class ListScreen(QWidget):
                     else:
                         self.item_edit.emit(eid)
         elif key == Qt.Key.Key_Escape:
-            if self._card_open:          # 浮层先收，别一按 Esc 就把柜子锁了
-                self.close_card()
-            else:
-                self.locked.emit()
+            self.locked.emit()
 
     def mouseDoubleClickEvent(self, e) -> None:
         if e.button() != Qt.MouseButton.LeftButton:
@@ -1838,8 +1770,6 @@ class ListScreen(QWidget):
         self._paint_header(p)
         self._paint_topkeys(p)
         self._paint_door(p)
-        if self._card_open:
-            self._paint_card_overlay(p)
         self._paint_toast(p)
 
         # 窗口最外圈一道深边：贴边不可能出现白线
@@ -2071,8 +2001,7 @@ class ListScreen(QWidget):
             self._paint_tag_filter(p)
             self._paint_expand_all(p)
             self._paint_rows(p)
-            if not self._card_open:
-                self._paint_detail(p)
+            self._paint_detail(p)
             self._paint_gauges(p)
         else:
             self._paint_empty(p)
@@ -2084,37 +2013,6 @@ class ListScreen(QWidget):
                    "SN  PWM-0001  ·  MADE FOR LOCAL USE ONLY")
         p.drawText(QRect(DOOR.left(), DOOR.bottom() - 46, DOOR.width() - 40, 20),
                    Qt.AlignmentFlag.AlignRight, VERSION_TEXT)
-
-    def _paint_card_overlay(self, p: QPainter) -> None:
-        """详情浮层：压暗底图 + 居中面板，点空白处收起。
-
-        画的是同一套详情（_paint_detail），只是换了一块更大的矩形：卡里的热区、
-        读数、动作键全部按 D 现算，所以复制/显形/填入照旧能点。
-        """
-        D = self._overlay_rect()
-        p.fillRect(DOOR.adjusted(1, 1, -1, -1), QColor(4, 6, 8, 190))
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor(0, 0, 0, 130))
-        p.drawRoundedRect(D.adjusted(-12, -10, 12, 16), 6, 6)
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        paint_panel(p, D, radius=4, base_hex="#1B1E23", inset=True)
-
-        self._paint_detail(p, D)
-
-        # 右上角：✕ 关闭 + 「点空白处关闭 · Esc」提示（顶掉底部卡上的「可编辑 · F2」）
-        self._card_close_hit = QRect(D.right() - 40, D.top() + 8, 26, 26)
-        if self._hover_key == ("card_close",):
-            p.fillRect(self._card_close_hit.adjusted(-1, -1, 1, 1), QColor("#262D35"))
-        p.setFont(font_num(10))
-        p.setPen(C_TEXT_OFF)
-        p.drawText(QRect(D.left(), D.top() + 10, D.width() - 56, 18),
-                   Qt.AlignmentFlag.AlignRight, "点空白处关闭  ·  Esc")
-        c = self._card_close_hit
-        p.setPen(QPen(C_TEXT_DIM, 1.6))
-        p.drawLine(c.center().x() - 6, c.center().y() - 6,
-                   c.center().x() + 6, c.center().y() + 6)
-        p.drawLine(c.center().x() - 6, c.center().y() + 6,
-                   c.center().x() + 6, c.center().y() - 6)
 
     # ---- 标签筛选排：只画库里实际出现过的标签，可与收藏/搜索叠加 ----
     def _all_tags(self) -> list[str]:
@@ -2564,8 +2462,8 @@ class ListScreen(QWidget):
             p.setPen(C_GLOW)
             p.drawText(br, Qt.AlignmentFlag.AlignCenter, "2FA")
 
-    def _paint_detail(self, p: QPainter, D: QRect | None = None) -> None:
-        D = D if D is not None else self._detail_rect()
+    def _paint_detail(self, p: QPainter) -> None:
+        D = self._detail_rect()
         paint_panel(p, D, radius=3, base_hex="#1B1E23", inset=True)
         # 每次绘制先清旧热区，避免上一条证件的矩形残留命中
         self._doc_field_hits = []
@@ -2592,9 +2490,8 @@ class ListScreen(QWidget):
                        Qt.AlignmentFlag.AlignRight, _et)
         else:
             p.setPen(C_TEXT_OFF)
-            if not self._card_open:      # 浮层右上角让给 ✕ 与「点空白处关闭」
-                p.drawText(QRect(D.left(), top + 8, D.width() - 32, 18),
-                           Qt.AlignmentFlag.AlignRight, "可编辑 · F2")
+            p.drawText(QRect(D.left(), top + 8, D.width() - 32, 18),
+                       Qt.AlignmentFlag.AlignRight, "可编辑 · F2")
 
         site, item = self._selected()
         if site is None:
@@ -2757,11 +2654,10 @@ class ListScreen(QWidget):
                 p.setPen(C_TEXT_OFF)
                 p.drawText(wx, y1, "—")
 
-        if tmpl != "card":
-            _caps(p, rx, y2, "UPDATED", size=9, spacing=1)
-            p.setFont(font_num(13))
-            p.setPen(C_TEXT_DIM)
-            p.drawText(wx, y2, item["updated"] if item else "—")
+        _caps(p, rx, y2, "UPDATED", size=9, spacing=1)
+        p.setFont(font_num(13))
+        p.setPen(C_TEXT_DIM)
+        p.drawText(wx, y2, item["updated"] if item else "—")
 
         # 附加登录方式：详情卡里直接摆出来（掩码），不用进编辑页才知道加了什么
         _lg = (item or {}).get("logins") or []
@@ -2803,59 +2699,7 @@ class ListScreen(QWidget):
         tail = "AES-256-GCM  ·  Argon2id"
         p.drawText(D.right() - 16 - fm10.horizontalAdvance(tail), top + 160, tail)
 
-        # 浮层里多出来的那块（备注/标签/到期/多种登录方式）：底部卡只有 224 高，
-        # 这些信息以前要么塞不进去、要么被挤成省略号，现在浮层有地方就摆出来。
-        if self._card_open:
-            self._paint_detail_extra(p, D, site, item)
-
-        self._paint_card_keys(p, D)
-
-    def _paint_detail_extra(self, p: QPainter, D: QRect, site: dict, item: dict) -> None:
-        """浮层专属：把底部卡塞不下的字段一次列全。"""
-        x0 = D.left() + 16
-        right = D.right() - 16
-        y = D.top() + 196
-        p.setPen(QPen(C_EDGE_LO, 1))
-        p.drawLine(x0, y - 14, right, y - 14)
-
-        rows: list[tuple[str, str, QColor]] = []
-        exp = (item or {}).get("exp")
-        if exp is not None:
-            et, elv = _exp_label(exp, long=True)
-            rows.append(("到期", et, C_DANGER if elv == "expired" else C_WARN))
-        tags = [str(t) for t in ((item or {}).get("tags") or [])]
-        if tags:
-            rows.append(("标签", " · ".join(tags), C_TEXT))
-        logins = (item or {}).get("logins") or []
-        if logins:
-            txt = " · ".join(f"{l.get('kind')} {l.get('value')}" for l in logins[:4])
-            if len(logins) > 4:
-                txt += f" 等 {len(logins)} 种"
-            rows.append(("登录方式", txt, C_TEXT))
-        used = _ago((item or {}).get("used") or "")
-        if used:
-            rows.append(("上次使用", used, C_TEXT_DIM))
-        if (item or {}).get("template") == "card":
-            # 银行卡三行里 VALID 占了右列第二格，更新日期挪到这儿，别再叠字
-            rows.append(("更新", str((item or {}).get("updated") or "—"), C_TEXT_DIM))
-        rows.append(("条目", str((item or {}).get("label") or "站点")
-                     + "  ·  " + str(site.get("domain") or "—"), C_TEXT_DIM))
-
-        lab_w = 92
-        for lab, val, col in rows:
-            if y > D.bottom() - 96:
-                break
-            p.setFont(_caps_font(9, 1))
-            p.setPen(C_TEXT_OFF)
-            p.drawText(QRect(x0, y, lab_w - 10, 22),
-                       Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, lab)
-            p.setFont(font_ui(13))
-            p.setPen(col)
-            p.drawText(QRect(x0 + lab_w, y, right - x0 - lab_w, 22),
-                       Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                       QFontMetrics(font_ui(13)).elidedText(
-                           val, Qt.TextElideMode.ElideRight, right - x0 - lab_w))
-            y += 26
+        self._paint_card_keys(p)
 
     def _paint_gauges(self, p: QPainter) -> None:
         if self._autolock_left is None:
@@ -2971,9 +2815,8 @@ class ListScreen(QWidget):
                        Qt.AlignmentFlag.AlignRight, _et)
         else:
             p.setPen(C_TEXT_OFF)
-            if not self._card_open:
-                p.drawText(QRect(D.left(), top + 8, D.width() - 32, 18),
-                           Qt.AlignmentFlag.AlignRight, "可编辑 · F2")
+            p.drawText(QRect(D.left(), top + 8, D.width() - 32, 18),
+                       Qt.AlignmentFlag.AlignRight, "可编辑 · F2")
 
         # 标题：label 已含类型名/持有人时不再重复拼类型名
         f = font_ui(20, 700)
@@ -3088,8 +2931,8 @@ class ListScreen(QWidget):
             self._btn.add("doc_action:ocr", ocr_r, enabled=doc_on)
 
     # ---- 详情卡底部的两个动作键 ----
-    def _paint_card_keys(self, p: QPainter, D: QRect | None = None) -> None:
-        fl, op, cp, hs = self._card_btns(D)
+    def _paint_card_keys(self, p: QPainter) -> None:
+        fl, op, cp, hs = self._card_btns()
         self._paint_key(p, fl, "card_fill", ("card_fill",), icon="type",
                         label="一键填入", font_size=16,
                         enabled=self._is_enabled(("card_fill",)))

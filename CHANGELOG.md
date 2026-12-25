@@ -1,6 +1,6 @@
 # 变更记录
 
-## 0.7.33（2026-12-24）
+## 0.7.33 — 安装包首发（2026-12-25）
 
 **详情从底部卡改成居中浮层**
 - 点列表任意一条 → 详情以居中面板弹出（横向与底部卡同宽，纵向按内容长、居中于门板），不再是底部那条 224 高的窄卡
@@ -10,6 +10,24 @@
 
 **修掉一处叠字**
 - 银行卡详情右列第二格 `VALID` 与 `UPDATED` 叠在一起，`UPDATED` 改到浮层的「更新」行
+
+**自动锁定后不再向人要主密码**
+- `app/agent_bridge.py` 新增 `unlocker` 与 `_silent_unlock()`：库到点自动锁定之后，Agent 再来请求时按 `host_unlock.seal` 静默再解一次，不弹主密码、不改自动锁定开关。判据与启动时那次完全一致（托管解锁开关 + `vaultId`/KDF 指纹对得上），对不上就回落锁屏并退避 30 秒，不静默放行、不反复撞 DPAPI。
+- `app/main.py` 新增 `auto_unlock_for_agent()`：解开后把界面从锁屏切回列表屏，避免「库里已解锁、界面还显示锁屏」的错位。
+- 每次静默解锁都落审计（`ai:<客户端> / unlock`）。
+
+**托管解锁覆盖界面**
+- `app/main.py` 新增 `try_host_unlock_gui()`：界面启动时按 `hostUnlock.enabled` + DPAPI 封包自开库，成功后直接进列表屏，不必有人守着敲主密码。
+- 人在界面点「锁定」仍然有效，只在启动那一刻试一次。
+
+**MCP 外壳**
+- `pwm/mcp_server.py`：stdio 三个流强制 UTF-8（`_force_utf8()`）。打包成 exe 后 Windows 按系统页 cp936 解码管道，中文工具描述会变乱码；现在 `PwmVault.exe --mcp` 回合法 UTF-8。
+
+**审计一直是空账（这次修掉）**
+- 传给 Agent 通道的 `audit=` 是界面「安全面板」控件，控件没打开时是 `None`，读写从来没落账。现在写进库目录 `logs/audit.jsonl`，与 `pwm serve` 同一本账。
+
+**安装包首发**
+- 新增图形安装器（`build/make_release.py`）：`PwmVault-Setup-0.7.33.exe` + `payload.zip` 放同一文件夹，双击即装。
 
 ## 未发布
 

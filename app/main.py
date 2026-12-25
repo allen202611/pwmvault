@@ -170,6 +170,62 @@ def open_vault(force_demo: bool = False):
         return None
 
 
+def try_host_unlock_gui(vault) -> str:
+    """界面启动时按「托管解锁（给巧手）」把库打开，返回 ok / disabled / already / 失败原因。
+
+    与 `pwm serve` 的 try_host_unlock 同一条规矩：只在开关打开、且 DPAPI 封包
+    对得上当前库（vaultId + KDF 指纹）时才开；改过主密码、换了账户或机器，
+    一律回落锁屏，绝不静默放行。人手动点「锁定」仍然有效——这里只在启动那一刻试。
+    """
+    import json as _json
+    import os as _os
+
+    if vault is None or not getattr(vault, "exists", False):
+        return "no-vault"
+    if getattr(vault, "unlocked", False):
+        return "already"
+    home = _os.path.dirname(getattr(vault, "path", "") or "")
+    if not home:
+        return "no-home"
+    try:
+        with open(_os.path.join(home, "config.json"), "r", encoding="utf-8") as fh:
+            cfg = _json.load(fh) or {}
+    except Exception:                                      # noqa: BLE001
+        return "no-config"
+    if not isinstance(cfg, dict) or not (cfg.get("hostUnlock") or {}).get("enabled"):
+        return "disabled"
+    try:
+        from pwm import host_unlock as _hu
+
+        if vault.env is None:
+            vault.load()
+        key, why = _hu.unseal(home, vault.env or {})
+        if key is None:
+            return why or "unseal-failed"
+        vault.unlock_with_key(key)
+    except Exception as exc:                               # noqa: BLE001
+        return f"{exc.__class__.__name__}: {exc}"
+    return "ok"
+
+
+def auto_unlock_for_agent(win) -> str:
+    """Agent 来敲门时静默解锁（自动锁定之后用），并把界面切回列表屏。
+
+    和启动时那次走同一条判据：托管解锁开关 + 封包对得上；对不上就回落锁屏，
+    绝不静默放行。人手动点「锁定」仍然有效——那条路关的是库，这里只是
+    在下一个 Agent 请求到来时按封包再开一次。
+    """
+    state = try_host_unlock_gui(getattr(win, "vault", None))
+    _LOG.info("Agent 静默解锁：%s", state)
+    if state == "ok":
+        try:
+            win._lock.show_ok()
+            win.show_list(animate=False)
+        except Exception as exc:                           # noqa: BLE001
+            log.warning("Agent 静默解锁后没切到列表屏：%s", exc)
+    return state
+
+
 # 多身份选择菜单：跟保险柜一个色系，字够大（低视力用户也要看清）
 IDENTITY_MENU_QSS = (
     "QMenu{background:#14171B;color:#E6E8EB;border:1px solid #2E333B;padding:4px;}"
@@ -3211,6 +3267,27 @@ def main() -> int:
 
         return agentcli.run(rest)
 
+    # 给巧手等 Agent 用的常驻票据服务（127.0.0.1:47851，ticket→fill）。
+    # 必须在 Qt 之前分流：这条通道是纯回环服务，不建 QApplication、不开窗。
+    # 与 pwm CLI 的 `serve` 复用同一套实现（pwm.cli.cmd_serve）。
+    if "--serve" in sys.argv:
+        if __package__ in (None, ""):
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        _pwm_root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "PwmVault")
+        if not os.path.isdir(_pwm_root) and getattr(sys, "frozen", False):
+            _pwm_root = os.path.join(getattr(sys, "_MEIPASS", ""), "PwmVault")
+        if not os.path.isdir(_pwm_root):
+            _pwm_root = os.path.join(
+                os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "PwmVault")
+        if _pwm_root not in sys.path:
+            sys.path.insert(0, _pwm_root)
+        rest = [a for a in sys.argv[1:] if a != "--serve"]
+        _port = _arg_value(rest, "--port")
+        from pwm import cli as pwm_cli
+
+        return pwm_cli.cmd_serve({"home": _arg_value(rest, "--home") or None,
+                                  "port": int(_port) if _port else 47851})
+
     if "--native-host" in sys.argv:
         if __package__ in (None, ""):
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -3279,7 +3356,19 @@ def main() -> int:
 
     vault = open_vault(force_demo="--demo" in argv)
 
+    # 无人值守：开了「托管解锁（给巧手）」就自开库，不必有人守在这里敲主密码。
+    # 失败只记日志，照旧走锁屏，不静默放行。
+    host_unlock_state = try_host_unlock_gui(vault)
+    log.info("托管解锁：%s", host_unlock_state)
+
     win = build_window(vault, shot_mode=bool(shot or shot_list or shot_screen))
+
+    if host_unlock_state == "ok":
+        try:
+            win._lock.show_ok()
+            win.show_list(animate=False)
+        except Exception as exc:                           # noqa: BLE001
+            log.warning("托管解锁后没切到列表屏：%s", exc)
 
     # 浏览器扩展的本机桥：只在本机命名管道上答「站点匹配到哪几条」，
     # 库没解锁就一律回 locked。令牌只落当前用户的 LOCALAPPDATA。
@@ -3327,9 +3416,16 @@ def main() -> int:
                         return _sh.suggest(str(title or ""))[0]
                     except Exception:                # noqa: BLE001
                         return ""
+                from pwm.audit import AuditLog as _AuditLog
+
+                # 审计要写进库目录的 logs/audit.jsonl（跟 pwm service 同一本账）。
+                # 以前这里传的是界面上的「安全面板」控件，控件没打开时 audit 就是
+                # None，Agent 通道的读写其实一直没落账。
+                _agent_audit = _AuditLog(os.path.join(_agent_home, "logs", "audit.jsonl"))
                 agent_srv = _agent_bridge.make_agent_bridge(
                     lambda: win.vault, home=_agent_home, parent=app,
-                    audit=getattr(win, "_audit", None), hint=_site_hint)
+                    audit=_agent_audit, hint=_site_hint,
+                    unlocker=lambda: auto_unlock_for_agent(win))
                 if agent_srv is None:
                     log.warning("AI 通道没起来（端口都被占）")
                 else:

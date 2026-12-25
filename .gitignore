@@ -23,5 +23,13 @@ build/dev-cert.cer
 # 测试里 HOME 取到字面量 ~ 时会就地建出这个目录
 app/~/
 
-# 界面测试跑出来的截图产物（本地验收用，不进库）
+# 界面测试跑出来的截图产物（本地验收用，不入库）
 shots/
+
+# 构建产物（不进公开仓库）
+dist/
+release/
+build/work_serve/
+__pycache__/
+*.pkg
+

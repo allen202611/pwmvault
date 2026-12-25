@@ -8,6 +8,8 @@ import asyncio
 import json
 import os
 import shutil
+import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -630,6 +632,108 @@ def case_data_dir() -> None:
         h.close()
         shutil.rmtree(newdir, ignore_errors=True)
 
+def _agent_stub():
+    """最小的「给 AI 用」HTTP 桩：只回 /agent/status 与 /agent/search，用来验 MCP 外壳。"""
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    class H(BaseHTTPRequestHandler):
+        def do_POST(self):                                  # noqa: N802
+            n = int(self.headers.get("Content-Length") or 0)
+            try:
+                payload = json.loads(self.rfile.read(n).decode("utf-8") or "{}")
+            except ValueError:
+                payload = {}
+            if self.path == "/agent/status":
+                data = {"ok": True, "vault": "unlocked", "count": 2, "allowPlain": False,
+                        "clients": {"豆包": "2026-12-25T10:00:00"}, "client": payload.get("client", "")}
+            elif self.path == "/agent/search":
+                data = {"ok": True, "query": payload.get("query", ""),
+                        "items": [{"title": "GitHub", "account": "allen202611",
+                                   "domain": "github.com"}]}
+            else:
+                data = {"ok": False, "error": f"没有这个端点：{self.path}"}
+            out = json.dumps(data, ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(out)))
+            self.end_headers()
+            self.wfile.write(out)
+
+        def log_message(self, *args):                        # noqa: A002
+            pass
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd
+
+
+def case_mcp() -> None:
+    """MCP 外壳：握手、工具箱、代理到真 HTTP、中文不乱码（含子进程 stdio 往返）。"""
+    from pwm import agentserve, mcp_server
+
+    httpd = _agent_stub()
+    home = tempfile.mkdtemp(prefix="pwm-mcp-")
+    try:
+        with open(agentserve.agent_path(home), "w", encoding="utf-8") as fh:
+            json.dump({"token": "t-123", "port": httpd.server_address[1], "enabled": True,
+                       "allowPlain": False, "clients": {"豆包": "2026-12-25T10:00:00"}},
+                      fh, ensure_ascii=False)
+
+        ctx: dict = {"client": ""}
+        r = mcp_server.handle(home, {"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                                     "params": {"clientInfo": {"name": "豆包"}}}, ctx)
+        check("握手认得出客户端", ctx["client"] == "豆包", str(ctx))
+        check("serverInfo 报 pwm-vault", r["result"]["serverInfo"]["name"] == "pwm-vault", str(r))
+        check("说明书是中文且没坏字", "密码" in r["result"]["instructions"])
+
+        tools = mcp_server.handle(home, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+                                  ctx)["result"]["tools"]
+        check("四个工具都在", [t["name"] for t in tools] ==
+              ["vault_search", "vault_get", "vault_otp", "vault_status"], str([t["name"] for t in tools]))
+        check("工具描述中文完整", "不含密码" in tools[0]["description"])
+
+        call = lambda i, name, args: mcp_server.handle(          # noqa: E731
+            home, {"jsonrpc": "2.0", "id": i, "method": "tools/call",
+                   "params": {"name": name, "arguments": args}}, ctx)
+
+        st = json.loads(call(3, "vault_status", {})["result"]["content"][0]["text"])
+        check("status 代理到真 HTTP", st.get("ok") is True and st.get("vault") == "unlocked", str(st))
+        sr = call(4, "vault_search", {"query": "github"})["result"]["content"][0]["text"]
+        check("search 打到 /agent/search 并带回条目", "GitHub" in sr and "allen202611" in sr, sr[:120])
+        check("查不到的工具按错误返回", call(5, "vault_nope", {})["result"]["isError"] is True)
+        check("通知类消息不回包", mcp_server.handle(
+            home, {"jsonrpc": "2.0", "method": "notifications/initialized"}, ctx) is None)
+        check("未知方法回 -32601", mcp_server.handle(
+            home, {"jsonrpc": "2.0", "id": 6, "method": "tools/nope"}, ctx)["error"]["code"] == -32601)
+
+        # 真正跑一遍 `python -m pwm.mcp_server`：管道里的中文必须是合法 UTF-8
+        pkg = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        payload = ("".join([
+            '{"jsonrpc": "2.0", "id": 1, "method": "initialize", '
+            '"params": {"clientInfo": {"name": "豆包"}}}\n',
+            '{"jsonrpc": "2.0", "id": 2, "method": "tools/call", '
+            '"params": {"name": "vault_status", "arguments": {}}}\n',
+        ])).encode("utf-8")
+        proc = subprocess.run([sys.executable, "-m", "pwm.mcp_server", f"--home={home}"],
+                              input=payload, capture_output=True, cwd=pkg, timeout=60)
+        try:
+            text = proc.stdout.decode("utf-8")
+            utf8_ok = True
+        except UnicodeDecodeError:
+            text, utf8_ok = "", False
+        check("stdio 输出是合法 UTF-8", utf8_ok, repr(proc.stdout[:80]))
+        check("子进程回包中文没坏", utf8_ok and "豆包" in text and "\ufffd" not in text, text[:160])
+        replies = [json.loads(ln) for ln in text.splitlines() if ln.strip()]
+        status = json.loads([r for r in replies if r.get("id") == 2][0]["result"]["content"][0]["text"])
+        check("子进程也连得上假保险柜", status.get("ok") is True and status.get("vault") == "unlocked",
+              str(status))
+        check("子进程干净退出", proc.returncode == 0, str(proc.returncode))
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+        shutil.rmtree(home, ignore_errors=True)
+
+
 def main() -> int:
     case_envelope()
     case_matching()
@@ -641,6 +745,7 @@ def main() -> int:
     case_atomic_and_conflict()
     case_http_rpc()
     case_data_dir()
+    case_mcp()
     print(f"\n通过 {PASS} 项，失败 {FAIL} 项")
     if FAILED:
         print("失败项：" + "、".join(FAILED))
