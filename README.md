@@ -123,7 +123,9 @@ CSV 批量导入 · 分层加密备份与一键恢复 · 回收站 · 局域网�
 **装好就用（不用装 Python）**：到 [Releases](https://github.com/allen202611/pwmvault/releases/latest) 下 `PwmVault-<版本>-Windows.zip`，解压到同一个文件夹，双击里面的 `PwmVault-Setup-<版本>.exe` 即装（安装器会自己读同目录的 `payload.zip`，不用手动解压）。
 
 > 安装包没有代码签名，Windows 可能提示「未知发布者」，这是预期内的事。
-> 国内直连 GitHub 下大文件经常半路断（本机实测 `curl 55 Connection reset` / 连接超时），这是链路问题不是文件坏了：换个时段重试，或走 Release 说明里的国内镜像（蓝奏云）。
+> 国内直连 GitHub 下大文件经常半路断（本机实测 `curl 55 Connection reset` / 443 连接超时），这是链路问题不是文件坏了。**实测可用的镜像**（下载完用 `SHA256SUMS.txt` 对一下哈希，本机验过一致）：
+> `https://ghfast.top/https://github.com/allen202611/pwmvault/releases/download/v0.7.33/PwmVault-0.7.33-Windows.zip`
+> （用法就是把 `https://ghfast.top/` 接在 GitHub 原链前面；本机实测 61 MB 的包 27 秒下完，2.3 MB/s。）
 
 **跑源码（需要 Python 3.12）**：
 
