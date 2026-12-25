@@ -118,7 +118,14 @@ CSV 批量导入 · 分层加密备份与一键恢复 · 回收站 · 局域网�
 
 **用桌面版（推荐给人用）**
 
-仓库只发源码，不提供预编译安装包，避免分发未签名的二进制。需要 Python 3.12：
+两种装法，任选：
+
+**装好就用（不用装 Python）**：到 [Releases](https://github.com/allen202611/pwmvault/releases/latest) 下 `PwmVault-<版本>-Windows.zip`，解压到同一个文件夹，双击里面的 `PwmVault-Setup-<版本>.exe` 即装（安装器会自己读同目录的 `payload.zip`，不用手动解压）。
+
+> 安装包没有代码签名，Windows 可能提示「未知发布者」，这是预期内的事。
+> 国内直连 GitHub 下大文件经常半路断（本机实测 `curl 55 Connection reset` / 连接超时），这是链路问题不是文件坏了：换个时段重试，或走 Release 说明里的国内镜像（蓝奏云）。
+
+**跑源码（需要 Python 3.12）**：
 
 ```powershell
 python -m pip install -r requirements.txt
